@@ -1,0 +1,59 @@
+name: Build iOS IPA (SwiftUI Native)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Sync web assets into iOS bundle
+        run: |
+          sed -i '' 's/\r$//' ios/sync-web.sh
+          bash ios/sync-web.sh
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build unsigned Release iOS app
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project LuaChill.xcodeproj \
+            -scheme LuaChill \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Package unsigned IPA
+        working-directory: ios
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/LuaChill.app"
+          test -d "$APP_PATH"
+          test -f "$APP_PATH/www/index.html"
+          rm -rf dist Payload
+          mkdir -p dist Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry dist/LuaChill-iOS-2.3.0-unsigned.ipa Payload
+          rm -rf Payload
+          ls -lh dist/LuaChill-iOS-2.3.0-unsigned.ipa
+
+      - name: Upload iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lua-chill-ios-ipa
+          path: ios/dist/LuaChill-iOS-2.3.0-unsigned.ipa
