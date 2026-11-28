@@ -217,17 +217,25 @@ const Store = {
   clear(){ localStorage.removeItem(this.KEY); }
 };
 
-/* ---------- Native Bridge: Android • Electron Desktop • Chrome Extension • Web ---------- */
+/* ---------- Native Bridge: Android • iOS • Electron Desktop • Chrome Extension • Web ---------- */
 const Bridge = {
   get android(){ return typeof window!=='undefined' && !!window.LuaChillNative; },
+  get ios(){ return typeof window!=='undefined' && !!window.LuaChillIOS; },
   get electron(){ return typeof window!=='undefined' && !!window.LuaChillDesktop; },
   get ext(){ try{ return typeof chrome!=='undefined' && !!(chrome.runtime && chrome.runtime.id && chrome.storage && chrome.storage.local); }catch(e){ return false; } },
   get canBlock(){ return this.android||this.ext||this.electron; },
   get realUsage(){ return this.android||this.ext||this.electron; },
   get nativeApps(){ return this.android||this.electron; },
+  desktopOsLabel(){
+    const p=this.electron && window.LuaChillDesktop.platform;
+    if(p==='darwin') return 'macOS';
+    if(p==='linux') return 'Linux';
+    return 'Windows';
+  },
   mode(){
     if(this.android) return 'Android Native Kotlin (đo & chặn app thật + Draw-Over-Apps)';
-    if(this.electron) return 'Desktop PC Electron (đo, chặn 3 chế độ & chạy nền khay hệ thống)';
+    if(this.ios) return 'iOS Native SwiftUI (nhắc hẹn hệ thống & theo dõi phiên trong app)';
+    if(this.electron) return `Desktop ${this.desktopOsLabel()} Electron (đo, chặn 3 chế độ & chạy nền khay hệ thống)`;
     if(this.ext) return 'Chrome Extension (đo & chặn web thật)';
     return 'Web / PWA (đo phiên trong app)';
   },
@@ -238,6 +246,7 @@ const Bridge = {
   },
   syncPolicy(p){
     if(this.android){ try{ window.LuaChillNative.setPolicy(JSON.stringify(p)); }catch(e){ console.warn(e); } }
+    else if(this.ios){ try{ window.LuaChillIOS.setPolicy(JSON.stringify(p)); }catch(e){ console.warn(e); } }
     else if(this.electron){ try{ window.LuaChillDesktop.setPolicy(p); }catch(e){ console.warn(e); } }
     else if(this.ext){ chrome.storage.local.set({policy:p}); try{ const r=chrome.runtime.sendMessage({type:'evaluate'}); if(r&&r.catch) r.catch(()=>{}); }catch(e){} }
   },
@@ -250,6 +259,9 @@ const Bridge = {
   notify(title, body, tag='luachill'){
     if(this.android && window.LuaChillNative.showNotification){
       try{ window.LuaChillNative.showNotification(title, body); return; }catch(e){}
+    }
+    if(this.ios && window.LuaChillIOS.showNotification){
+      try{ window.LuaChillIOS.showNotification(title, body, tag); return; }catch(e){}
     }
     if(this.electron && window.LuaChillDesktop.notify){
       try{ window.LuaChillDesktop.notify({title, body}); return; }catch(e){}

@@ -1,0 +1,63 @@
+name: LuaChill
+options:
+  bundleIdPrefix: com.luachill
+  deploymentTarget:
+    iOS: "16.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "2.3.0"
+    CURRENT_PROJECT_VERSION: "4"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SUPPORTS_MACCATALYST: "NO"
+    ASSETCATALOG_COMPILER_APPICON_NAME: "AppIcon"
+
+targets:
+  LuaChill:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: LuaChill/Sources
+      - path: LuaChill/Assets.xcassets
+      - path: LuaChill/www
+        type: folder
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.luachill.app
+        PRODUCT_NAME: LuaChill
+        GENERATE_INFOPLIST_FILE: false
+    info:
+      path: LuaChill/Info.plist
+      properties:
+        CFBundleDisplayName: "Lừa Chill"
+        CFBundleName: "$(PRODUCT_NAME)"
+        CFBundleExecutable: "$(EXECUTABLE_NAME)"
+        CFBundleIdentifier: "$(PRODUCT_BUNDLE_IDENTIFIER)"
+        CFBundlePackageType: "APPL"
+        CFBundleShortVersionString: "2.3.0"
+        CFBundleVersion: "4"
+        LSRequiresIPhoneOS: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UILaunchScreen:
+          UIColorName: LaunchBg
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        CFBundleURLTypes:
+          - CFBundleTypeRole: Editor
+            CFBundleURLName: com.luachill.auth
+            CFBundleURLSchemes:
+              - luachill
+        NSCameraUsageDescription: "Lừa Chill cần quyền Camera để chụp ảnh xác nhận hoàn thành Quest đời thực (ảnh chỉ lưu trên thiết bị)."
+        NSPhotoLibraryUsageDescription: "Lừa Chill cần quyền Thư viện ảnh để chọn ảnh xác nhận hoàn thành Quest đời thực."
+        NSLocationWhenInUseUsageDescription: "Lừa Chill dùng vị trí để tự động quét múi giờ cho Đồng hồ trước nhà."

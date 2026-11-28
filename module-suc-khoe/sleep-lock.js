@@ -131,7 +131,7 @@ const Overlays={
   whitelist(){
     const m=UI.modal(`<div class="center"><div style="display:inline-block">${appIcon('call')}</div><h2>Cuộc gọi khẩn cấp</h2><p class="muted">Luôn được phép ngay cả khi đang trong giờ khóa.</p><div class="grid3" style="margin-top:10px">${['113 Công an','114 Cứu hỏa','115 Cấp cứu'].map(t=>`<button class="btn moss" data-call="${t.split(' ')[0]}">${t}</button>`).join('')}</div><button class="btn full" style="margin-top:10px" data-x>Đóng</button></div>`);
     m.box.querySelector('[data-x]').onclick=()=>m.close();
-    m.box.querySelectorAll('[data-call]').forEach(b=>b.onclick=()=>{ if(Bridge.android) location.href='tel:'+b.dataset.call; else UI.toast(`Số điện thoại khẩn cấp: ${b.dataset.call}`); }); },
+    m.box.querySelectorAll('[data-call]').forEach(b=>b.onclick=()=>{ if(Bridge.android||Bridge.ios) location.href='tel:'+b.dataset.call; else UI.toast(`Số điện thoại khẩn cấp: ${b.dataset.call}`); }); },
 
   bed(on){ const o=document.getElementById('ovBed'); if(!on){ o.classList.remove('on'); return; } const s=Core.s, slept=s.night.slept;
     o.innerHTML=`<div class="os-bar"><span>${U.hm(Core.now())}</span><span class="row" style="gap:6px">${sv(IP.moon,14)} Chế độ Ngủ<button class="icon-btn" data-a="usage" style="width:30px;height:30px;border-radius:9px" title="Tùy chỉnh thời gian sử dụng">${sv(IP.clock,18)}</button><button class="icon-btn" data-a="set" style="width:30px;height:30px;border-radius:9px" title="Cài đặt">${sv(IP.gear,18)}</button></span></div>

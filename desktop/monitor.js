@@ -20,25 +20,42 @@ const SYSTEM_EXEMPT = new Set([
   'dwm', 'ctfmon', 'textinputhost', 'csrss', 'winlogon', 'svchost', 'idle',
   'sihost', 'runtimebroker', 'smartscreen', 'consent', 'powershell', 'cmd',
   'finder', 'dock', 'systemuiserver', 'loginwindow', 'windowserver', 'controlcenter',
-  'gnome-shell', 'plasmashell', 'xfwm4', 'xorg'
+  'spotlight', 'notificationcenter', 'universalcontrol',
+  'gnome-shell', 'plasmashell', 'kwin_x11', 'kwin_wayland', 'mutter', 'xfwm4', 'xfce4-panel',
+  'cinnamon', 'mate-panel', 'sway', 'hyprland', 'i3', 'openbox', 'waybar', 'rofi', 'wofi',
+  'gnome-screensaver', 'xscreensaver', 'xorg', 'xwayland'
 ]);
 
-/* Bảng gợi ý ứng dụng PC phổ biến (hiển thị tên dễ đọc + cho phép chọn sẵn trước khi mở) */
+/* Bảng gợi ý ứng dụng PC phổ biến (Windows / macOS / Linux) */
 const KNOWN_APPS = {
   chrome: 'Google Chrome',
+  'google chrome': 'Google Chrome',
+  chromium: 'Chromium',
+  'chromium-browser': 'Chromium',
   msedge: 'Microsoft Edge',
+  safari: 'Safari',
   firefox: 'Mozilla Firefox',
+  'firefox-esr': 'Mozilla Firefox',
   brave: 'Brave Browser',
+  'brave browser': 'Brave Browser',
   opera: 'Opera',
   coccoc: 'Cốc Cốc',
   discord: 'Discord',
   zalo: 'Zalo PC',
   telegram: 'Telegram',
+  'telegram-desktop': 'Telegram',
   messenger: 'Messenger',
+  messages: 'Messages (Tin nhắn)',
+  facetime: 'FaceTime',
   spotify: 'Spotify',
+  music: 'Apple Music',
+  tv: 'Apple TV',
   steam: 'Steam',
   steamwebhelper: 'Steam',
   epicgameslauncher: 'Epic Games',
+  lutris: 'Lutris',
+  heroic: 'Heroic Games',
+  bottles: 'Bottles',
   leagueclientux: 'Liên Minh Huyền Thoại',
   'league of legends': 'Liên Minh Huyền Thoại',
   'valorant-win64-shipping': 'VALORANT',
@@ -50,8 +67,11 @@ const KNOWN_APPS = {
   cs2: 'Counter-Strike 2',
   dota2: 'Dota 2',
   code: 'Visual Studio Code',
+  xcode: 'Xcode',
   notion: 'Notion',
   obsidian: 'Obsidian',
+  notes: 'Notes (Ghi chú)',
+  mail: 'Mail',
   winword: 'Microsoft Word',
   excel: 'Microsoft Excel',
   powerpnt: 'PowerPoint',
@@ -59,8 +79,11 @@ const KNOWN_APPS = {
   zoom: 'Zoom',
   vlc: 'VLC Media Player',
   obs64: 'OBS Studio',
+  obs: 'OBS Studio',
   capcut: 'CapCut',
-  photoshop: 'Adobe Photoshop'
+  photoshop: 'Adobe Photoshop',
+  gimp: 'GIMP',
+  blender: 'Blender'
 };
 
 function pad(n) { return String(n).padStart(2, '0'); }
@@ -170,10 +193,17 @@ class DesktopMonitor {
           resolve(!err && key ? { key, rawName, pid: 0, label: displayName(key) } : null);
         });
       } else {
-        execFile('sh', ['-c', 'pid=$(xdotool getactivewindow getwindowpid 2>/dev/null); if [ -n "$pid" ]; then ps -p "$pid" -o comm=; fi'], { timeout: 3000 }, (err, out) => {
-          const rawName = String(out || '').trim();
+        const shCmd = [
+          'pid=$(xdotool getactivewindow getwindowpid 2>/dev/null);',
+          'if [ -z "$pid" ]; then wid=$(xprop -root _NET_ACTIVE_WINDOW 2>/dev/null | awk \'{print $5}\'); [ -n "$wid" ] && pid=$(xprop -id "$wid" _NET_WM_PID 2>/dev/null | awk \'{print $3}\'); fi;',
+          'if [ -n "$pid" ]; then comm=$(ps -p "$pid" -o comm= 2>/dev/null); [ -n "$comm" ] && printf "%s|%s" "$comm" "$pid"; fi'
+        ].join(' ');
+        execFile('sh', ['-c', shCmd], { timeout: 3000 }, (err, out) => {
+          const line = String(out || '').trim();
+          if (err || !line) return resolve(null);
+          const [rawName, pidStr] = line.split('|');
           const key = normKey(rawName);
-          resolve(!err && key ? { key, rawName, pid: 0, label: displayName(key) } : null);
+          resolve(key ? { key, rawName: rawName.trim(), pid: Number(pidStr) || 0, label: displayName(key) } : null);
         });
       }
     });
@@ -194,7 +224,12 @@ class DesktopMonitor {
           resolve(String(out || '').split(',').map(s => s.trim()).filter(Boolean));
         });
       } else {
-        execFile('sh', ['-c', 'ps -eo comm= | sort -u'], { timeout: 3000 }, (err, out) => {
+        const shCmd = [
+          'pids=$(wmctrl -lp 2>/dev/null | awk \'$3>0 {print $3}\' | sort -u);',
+          'if [ -z "$pids" ]; then pids=$(xdotool search --onlyvisible --name . 2>/dev/null | while read w; do xdotool getwindowpid "$w" 2>/dev/null; done | sort -u); fi;',
+          'if [ -n "$pids" ]; then ps -p $(echo "$pids" | tr "\\n" "," | sed "s/,$//") -o comm= 2>/dev/null | sort -u; fi'
+        ].join(' ');
+        execFile('sh', ['-c', shCmd], { timeout: 4000 }, (err, out) => {
           if (err) return resolve([]);
           resolve(String(out || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean));
         });
@@ -365,6 +400,10 @@ class DesktopMonitor {
     } else if (process.platform === 'darwin') {
       const safe = k.replace(/["\\]/g, '');
       execFile('osascript', ['-e', `tell application "System Events" to set visible of every process whose name is "${safe}" to false`], { timeout: 3000 }, () => {});
+    } else {
+      const safe = k.replace(/[^a-z0-9._-]/gi, '');
+      if (!safe) return;
+      execFile('sh', ['-c', `xdotool search --onlyvisible --classname "${safe}" windowminimize %@ 2>/dev/null || true`], { timeout: 3000 }, () => {});
     }
   }
 
@@ -381,10 +420,18 @@ class DesktopMonitor {
       execFile('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', parts.join('; ')], { timeout: 4000, windowsHide: true }, () => {});
     } else if (process.platform === 'darwin') {
       const safe = k.replace(/["\\]/g, '');
-      const cmd = safe && !this.isExempt(safe)
-        ? `tell application "System Events" to set visible of every process whose name is "${safe}" to false`
+      const script = safe && !this.isExempt(safe)
+        ? `tell application "System Events" to set visible of every process whose name is "${safe}" to false\ntell application "Finder" to activate`
         : 'tell application "Finder" to activate';
-      execFile('osascript', ['-e', cmd], { timeout: 3000 }, () => {});
+      execFile('osascript', ['-e', script], { timeout: 3000 }, () => {});
+    } else {
+      const safe = k.replace(/[^a-z0-9._-]/gi, '');
+      const cmds = [];
+      if (safe && !this.isExempt(safe)) {
+        cmds.push(`xdotool search --onlyvisible --classname "${safe}" windowclose %@ 2>/dev/null || true`);
+      }
+      cmds.push('wmctrl -k on 2>/dev/null || true');
+      execFile('sh', ['-c', cmds.join('; ')], { timeout: 4000 }, () => {});
     }
   }
 }

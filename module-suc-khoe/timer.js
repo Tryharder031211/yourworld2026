@@ -97,8 +97,8 @@ const Timer={
       </div>
       ${clkLocked
         ?'<div class="muted" style="margin-top:8px">🔒 Đang trong giờ ngủ 8 tiếng — tạm khóa chỉnh múi giờ/giờ thủ công để giữ lịch ngủ.</div>'
-        :`<div class="row" style="margin-top:10px;flex-wrap:wrap;gap:6px">
-            <button class="btn sm moss grow" data-a="scanLoc" ${this._scanning?'disabled':''}>${sv(IP.pin,15)} ${this._scanning?'Đang quét vị trí...':'Auto quét vị trí / giờ'}</button>
+        :`<div class="row clk-acts" style="margin-top:12px;flex-wrap:wrap;gap:8px">
+            <button class="btn sm moss grow clk-scan" data-a="scanLoc" ${this._scanning?'disabled':''}>${sv(IP.pin,15)} ${this._scanning?'Đang quét vị trí...':'Auto quét vị trí / giờ'}</button>
             <button class="btn sm ${this._clockPanel==='tz'?'mid':''}" data-clk="tz">${sv(IP.globe,15)} Múi giờ</button>
             <button class="btn sm ${this._clockPanel==='manual'?'mid':''}" data-clk="manual">${sv(IP.clock,15)} Tự set giờ</button>
           </div>${sub}`}
@@ -113,7 +113,7 @@ const Timer={
     if(!entries.length){
       return `<p class="muted" style="margin-top:6px">${Bridge.realUsage
         ?'Chưa ghi nhận phút sử dụng nào hôm nay (hoặc chưa bật quyền Usage Access). Bấm <b>↻</b> để quét lại.'
-        :'Đang đo phiên mở web theo giây thực (60 giây = 1 phút). Để quét thời gian tất cả app trên điện thoại hoặc PC, hãy dùng <b>App Android</b>, <b>Chrome Extension</b> hoặc <b>App Desktop (Electron)</b>.'}</p>`;
+        :'Đang đo phiên mở app theo giây thực (60 giây = 1 phút). Để quét thời gian tất cả app hệ thống, dùng <b>Android</b>, <b>Chrome Extension</b> hoặc <b>Desktop (Windows / macOS / Linux)</b>.'}</p>`;
     }
     return entries.slice(0,10).map(([d,m])=>{
       const ik=this.SITE_ICON[d]||'shield';
@@ -149,16 +149,38 @@ const Timer={
 
   desktopBannerHTML(){
     const cfg=this._deskCfg||{autoLaunch:false};
-    return `<div class="card tint-moss" style="padding:10px 12px;margin-bottom:10px">
+    const os=Bridge.desktopOsLabel();
+    const extraHint=os==='macOS'
+      ?' Trên macOS, cấp quyền <b>Accessibility (Trợ năng)</b> cho Lừa Chill để đo và thu nhỏ app đang mở.'
+      :os==='Linux'
+      ?' Trên Linux (X11), cài thêm <code>xdotool</code> & <code>wmctrl</code> (tự cài khi dùng bản <code>.deb</code>) để theo dõi và đóng/thu nhỏ app.'
+      :'';
+    return `<div class="card tint-moss" style="padding:12px 14px;margin-bottom:12px">
       <div class="row" style="gap:8px;flex-wrap:wrap">
-        <b class="grow">${sv(IP.shield,18)} Chặn app thật trên PC (Electron)</b>
+        <b class="grow">${sv(IP.shield,18)} Chặn app thật trên ${os} (Desktop)</b>
         <span class="tag moss">Đang chạy nền ✓</span>
         <button class="btn sm" data-a="refreshPcApps" title="Quét lại các ứng dụng đang mở">↻ Quét app đang mở</button>
       </div>
-      <p class="muted" style="margin-top:4px">Đóng cửa sổ sẽ thu nhỏ xuống khay hệ thống (System Tray) để tiếp tục đo màn hình, bắn nhắc hẹn và bật <b>màn hình khóa toàn màn hình</b> khi chạm giới hạn.</p>
-      <div class="row" style="margin-top:8px">
-        <span class="grow" style="font-size:13px"><b>Khởi động cùng máy tính</b> (tự đo ngay khi bật PC)</span>
+      <p class="muted" style="margin-top:6px">Đóng cửa sổ sẽ thu nhỏ xuống khay hệ thống (System Tray) để tiếp tục đo màn hình, bắn nhắc hẹn và bật <b>màn hình khóa toàn màn hình</b> khi chạm giới hạn.${extraHint}</p>
+      <div class="row" style="margin-top:10px">
+        <span class="grow" style="font-size:13px"><b>Khởi động cùng máy tính</b> (tự đo ngay khi bật máy)</span>
         <label class="sw-tog"><input type="checkbox" id="pcAutoLaunch" ${cfg.autoLaunch?'checked':''}><span></span></label>
+      </div>
+    </div>`;
+  },
+
+  iosBannerHTML(){
+    let notifyOk=false;
+    try{ notifyOk=!!JSON.parse(window.LuaChillIOS.getPermissions()||'{}').notify; }catch(e){}
+    return `<div class="card ${notifyOk?'tint-moss':'tint-warm'}" style="padding:12px 14px;margin-bottom:12px">
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <b class="grow">${sv(IP.shield,18)} Ứng dụng Lừa Chill cho iOS</b>
+        <span class="tag ${notifyOk?'moss':'rose'}">${notifyOk?'Thông báo đã bật ✓':'Chưa bật thông báo'}</span>
+      </div>
+      <p class="muted" style="margin-top:6px">Trên iOS, Lừa Chill hỗ trợ <b>nhắc hẹn hệ thống (5 mốc/ngày)</b>, đăng nhập Google/Discord, gọi khẩn cấp và theo dõi phiên trong app. Do quy định bảo mật của Apple, để khóa cứng app bên ngoài bạn kết hợp thêm <b>Cài đặt iOS → Thời gian sử dụng (Screen Time)</b>.</p>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap">
+        ${notifyOk?'':`<button class="btn sm pri" data-a="iosNotify">Bật thông báo iOS</button>`}
+        <button class="btn sm" data-a="iosSettings">Mở Cài đặt iOS</button>
       </div>
     </div>`;
   },
@@ -330,7 +352,8 @@ const Timer={
 
   blockerCard(includeDailyBox=false){
     const m=['lockdown','apps','groups'].includes(Core.s.block.mode)?Core.s.block.mode:'apps';
-    return `${Bridge.android?this.androidPermsHTML():Bridge.electron?this.desktopBannerHTML():''}
+    const platformBanner=Bridge.android?this.androidPermsHTML():Bridge.ios?this.iosBannerHTML():Bridge.electron?this.desktopBannerHTML():'';
+    return `${platformBanner}
       <div class="card" style="padding:12px;margin-bottom:10px">
         <div class="row" style="margin-bottom:8px;flex-wrap:wrap">${sv(IP.shield,20)}<b class="grow">Chế độ khóa riêng biệt (Chỉ bật 1 chế độ)</b><span class="tag mid">1/3 đang bật</span></div>
         <div class="mode-banner">
@@ -441,6 +464,8 @@ const Timer={
       if(a==='goRemind'){ onCloseSheet&&onCloseSheet(); if(document.body.dataset.page==='health'&&typeof HealthPage!=='undefined') HealthPage.tab('remind'); else Nav.go('health','#remind'); }
       if(a==='goFull'){ onCloseSheet&&onCloseSheet(); if(document.body.dataset.page==='health'&&typeof HealthPage!=='undefined') HealthPage.tab('timer'); else Nav.go('health','#timer'); }
       if(a==='refreshPcApps'){ this.ensureApps(()=>{ UI.toast('Đã cập nhật danh sách ứng dụng PC!'); draw(); }, true); draw(); }
+      if(a==='iosNotify'){ try{ window.LuaChillIOS.requestNotifications(); }catch(e){} }
+      if(a==='iosSettings'){ try{ window.LuaChillIOS.openSystemSettings(); }catch(e){} }
       if(a==='rescan'){
         const u=await Core.syncUsageNow();
         if(u) UI.toast('Đã quét cập nhật thời gian dùng thật!');
@@ -591,6 +616,9 @@ const Reminders={
     if(Bridge.android){
       try{ return JSON.parse(window.LuaChillNative.getPermissions()).notify?'granted':'denied'; }catch(e){ return 'granted'; }
     }
+    if(Bridge.ios){
+      try{ return JSON.parse(window.LuaChillIOS.getPermissions()).notify?'granted':'denied'; }catch(e){ return 'default'; }
+    }
     if(Bridge.electron||Bridge.ext) return 'granted';
     if(typeof Notification==='undefined') return 'unsupported';
     return Notification.permission;
@@ -607,10 +635,11 @@ const Reminders={
           <label class="sw-tog"><input type="checkbox" id="rMaster" ${r.enabled?'checked':''}><span></span></label>
         </div>
 
-        <div class="card row" style="padding:10px 12px;margin-bottom:10px;flex-wrap:wrap">
+        <div class="card row" style="padding:12px 14px;margin-bottom:12px;flex-wrap:wrap">
           <div class="grow"><b>Thông báo hệ thống</b><div class="muted">${perm==='granted'?'Đã cấp quyền thông báo ✓':perm==='denied'?'Thông báo đang bị tắt — hãy mở lại trong Cài đặt.':'Cấp quyền để nhận thông báo đẩy từ thiết bị.'}</div></div>
-          ${perm==='default'?`<button class="btn sm pri" id="rPerm">Cấp quyền</button>`:''}
+          ${!Bridge.ios&&perm==='default'?`<button class="btn sm pri" id="rPerm">Cấp quyền</button>`:''}
           ${Bridge.android&&perm!=='granted'?`<button class="btn sm pri" id="rAndPerm">Bật thông báo</button>`:''}
+          ${Bridge.ios&&perm!=='granted'?`<button class="btn sm pri" id="rIosPerm">Bật thông báo</button><button class="btn sm" id="rIosSet">Cài đặt iOS</button>`:''}
         </div>
 
         <div class="col" style="${r.enabled?'':'opacity:.55;pointer-events:none'}">
@@ -650,6 +679,10 @@ const Reminders={
       if(rp) rp.onclick=async()=>{ try{ const res=await Notification.requestPermission(); UI.toast(res==='granted'?'Đã bật thông báo!':'Bạn chưa cấp quyền thông báo'); draw(); }catch(e){} };
       const ap=el.querySelector('#rAndPerm');
       if(ap) ap.onclick=()=>{ try{ window.LuaChillNative.openPermissionSettings('notify'); }catch(e){} };
+      const ip=el.querySelector('#rIosPerm');
+      if(ip) ip.onclick=()=>{ try{ window.LuaChillIOS.requestNotifications(); }catch(e){} };
+      const iset=el.querySelector('#rIosSet');
+      if(iset) iset.onclick=()=>{ try{ window.LuaChillIOS.openSystemSettings(); }catch(e){} };
       el.querySelectorAll('[data-rk]').forEach(cb=>cb.onchange=()=>{ Core.setReminder({[cb.dataset.rk]:cb.checked}); });
       el.querySelectorAll('[data-rt]').forEach(inp=>inp.onchange=()=>{
         if(!/^\d{2}:\d{2}$/.test(inp.value||'')){ inp.value=Core.s.reminders[inp.dataset.rt]||'10:00'; return; }

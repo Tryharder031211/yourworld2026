@@ -83,7 +83,7 @@ const HealthPage={
   blockedCard(){ const d=document.createElement('div'); d.className='card h-hero tint-rose';
     const upd=()=>{ const bedLocked=Core.isBedtime()&&!Core.s.night.broken;
       const open=this.reason==='bed'?!bedLocked:(!bedLocked && !Core.isBlockedTargetLocked(this.blocked));
-      d.innerHTML=`${sv(IP.lock,34)}<div class="grow"><b>Bạn vừa được đưa ra khỏi ${U.esc(this.blocked)}</b><div class="muted">${open?'Đã mở khóa — dùng có chừng mực nhé!':this.reason==='bed'?'Đang giờ ngủ 8 tiếng. Đi ngủ thôi!':'Đã chạm giới hạn sử dụng. Làm 1 Quest để +5 phút.'}</div></div>${open&&!Bridge.android&&!Bridge.electron&&/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(this.blocked||'')?`<button class="btn sm moss" data-a="back">Mở lại</button>`:''}`;
+      d.innerHTML=`${sv(IP.lock,34)}<div class="grow"><b>Bạn vừa được đưa ra khỏi ${U.esc(this.blocked)}</b><div class="muted">${open?'Đã mở khóa — dùng có chừng mực nhé!':this.reason==='bed'?'Đang giờ ngủ 8 tiếng. Đi ngủ thôi!':'Đã chạm giới hạn sử dụng. Làm 1 Quest để +5 phút.'}</div></div>${open&&!Bridge.android&&!Bridge.ios&&!Bridge.electron&&/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(this.blocked||'')?`<button class="btn sm moss" data-a="back">Mở lại</button>`:''}`;
       const b=d.querySelector('[data-a=back]'); if(b) b.onclick=()=>{ location.href='https://'+this.blocked; }; };
     upd(); const off=Core.on('change',upd); return {el:d,off}; }
 };
@@ -95,10 +95,11 @@ const Boot={
     applyTheme();
     ensureOverlays();
     UI.app.addEventListener('contextmenu',e=>e.preventDefault());
-    /* Callback cho app Android (Custom Tabs) & Electron PC (trình duyệt mặc định) trả token OAuth */
+    /* Callback cho app Android (Custom Tabs), iOS (ASWebAuthenticationSession) & Electron Desktop trả token OAuth */
     window.__onAuthCallback=async hash=>{
       if(typeof Cloud==='undefined'||!hash) return;
       if(Bridge.android && window.LuaChillNative.consumePendingAuth){ try{ window.LuaChillNative.consumePendingAuth(); }catch(e){} }
+      if(Bridge.ios && window.LuaChillIOS.consumePendingAuth){ try{ window.LuaChillIOS.consumePendingAuth(); }catch(e){} }
       if(Bridge.electron && window.LuaChillDesktop.consumeAuth){ try{ await window.LuaChillDesktop.consumeAuth(); }catch(e){} }
       await Cloud.handleHash(hash,false);
     };
@@ -106,10 +107,13 @@ const Boot={
     if(Bridge.electron && window.LuaChillDesktop.onAuthCallback){
       window.LuaChillDesktop.onAuthCallback(hash=>window.__onAuthCallback(hash));
     }
-    /* Callback khi quay lại ứng dụng Android từ Cài đặt quyền hoặc trình duyệt đăng nhập */
+    /* Callback khi quay lại ứng dụng Android / iOS từ Cài đặt quyền hoặc trình duyệt đăng nhập */
     window.__onAppResume=()=>{
       if(Bridge.android && window.LuaChillNative.consumePendingAuth){
         try{ const h=window.LuaChillNative.consumePendingAuth(); if(h) window.__onAuthCallback(h); }catch(e){}
+      }
+      if(Bridge.ios && window.LuaChillIOS.consumePendingAuth){
+        try{ const h=window.LuaChillIOS.consumePendingAuth(); if(h) window.__onAuthCallback(h); }catch(e){}
       }
       if(typeof Core!=='undefined'&&Core.s){ Core.syncUsageNow(); Core.emit('change'); Core.tick(); }
     };

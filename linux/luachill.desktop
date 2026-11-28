@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Lừa Chill
+GenericName=Digital Wellbeing & Cozy Life-Sim
+Comment=Healthy Habits in a Digital World (UN SDG 3)
+Exec=lua-chill %U
+Icon=lua-chill
+Terminal=false
+Categories=Utility;Lifestyle;
+StartupWMClass=lua-chill-desktop
+Keywords=screen-time;focus;wellbeing;habits;

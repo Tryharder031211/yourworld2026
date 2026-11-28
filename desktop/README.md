@@ -1,35 +1,33 @@
-# Lừa Chill — Ứng dụng Desktop PC (Electron)
+# Lừa Chill — Ứng dụng Desktop (Windows • macOS • Linux)
 
-Ứng dụng máy tính viết bằng **Electron** cho **Windows (.exe), macOS (.dmg) và Linux (.AppImage)** với đầy đủ chức năng gốc của hệ điều hành:
+Ứng dụng máy tính viết bằng **Electron** hỗ trợ đầy đủ 3 hệ điều hành **Windows (`.exe`)**, **macOS Apple Silicon & Intel (`.dmg`, `.zip`)** và **Linux (`.AppImage`, `.deb`, `.tar.gz`)**:
 
-- **Quét thời gian sử dụng thật (`monitor.js`)**: đọc đúng tiến trình cửa sổ đang mở mỗi 10 giây (tự dừng khi máy nhàn rỗi ≥ 60s), tự lưu dữ liệu theo ngày game (không mất khi khởi động lại PC).
-- **Chặn thật đủ 3 chế độ + Khóa giờ ngủ 8 tiếng**:
-  1. **Khóa toàn bộ (chừa tối đa 3 app khẩn cấp)**
-  2. **Khóa từng app riêng** (có giới hạn phút riêng cho từng ứng dụng PC)
-  3. **Khóa theo nhóm app** (tạo nhóm Mạng xã hội, Game, Video...)
-- **Màn hình khóa luôn nổi toàn màn hình (`lock-overlay.html`)**: chặn `Esc` / `Alt+F4` và đưa ra đúng 2 lựa chọn: **Quay về app Lừa Chill** hoặc **Tắt ứng dụng này & Về màn hình chính**.
-- **Chạy nền ở khay hệ thống (System Tray) & Khởi động cùng máy tính**: đóng cửa sổ sẽ thu nhỏ xuống khay hệ thống để tiếp tục đo thời gian và bắn 5 thông báo nhắc hẹn.
-- **Đăng nhập Google & Discord mượt mà**: tự mở trình duyệt mặc định của máy rồi nhận token quay về qua `http://127.0.0.1:45821/auth-callback` (tránh lỗi Google chặn WebView nhúng).
+- **Quét thời gian sử dụng thật (`monitor.js`)**: đọc tiến trình cửa sổ đang mở mỗi 10 giây (tự dừng khi máy nhàn rỗi ≥ 60s), hỗ trợ Windows (Win32), macOS (`osascript`) và Linux (`xdotool` / `xprop` / `wmctrl`).
+- **Chặn thật đủ 3 chế độ độc lập + Khóa giờ ngủ 8 tiếng**: Khóa toàn bộ hằng ngày (chừa 3 app khẩn cấp) • Khóa riêng từng app • Khóa theo nhóm app.
+- **Màn hình khóa toàn màn hình (`lock-overlay.html`)** kèm 2 lựa chọn: **Quay về app Lừa Chill** hoặc **Tắt ứng dụng này & Về màn hình chính**.
+- **Chạy nền khay hệ thống (System Tray) & Khởi động cùng máy tính** (hỗ trợ cả XDG autostart trên Linux!).
+- **Đăng nhập Google & Discord mượt mà** qua trình duyệt mặc định (`http://127.0.0.1:45821/auth-callback`).
 
-## Lưu ý Supabase Redirect URL cho bản PC
-Trong **Supabase Dashboard → Authentication → URL Configuration → Redirect URLs**, thêm dòng:
-```
-http://127.0.0.1:45821/auth-callback
-```
+## Thiết lập cho từng hệ điều hành
 
-## Cách chạy & đóng gói `.exe` / `.dmg`
+### Windows
+- Chạy ngay `LuaChill-Portable-2.3.0.exe` hoặc cài bằng `LuaChill-Setup-2.3.0.exe`.
 
-### Cách 1: Tự động trên GitHub Actions (không cần cài Node.js)
-1. Push mã nguồn lên GitHub.
-2. Vào tab **Actions → Build Desktop App (Electron)**.
-3. Tải file **`LuaChill-Portable-2.2.0.exe`** (chạy ngay không cần cài) hoặc **`LuaChill-Setup-2.2.0.exe`** (bộ cài đặt có icon Desktop).
+### macOS (Apple Silicon M1/M2/M3/M4 & Intel)
+- Mở `LuaChill-macOS-2.3.0-arm64.dmg` (máy chip M) hoặc `LuaChill-macOS-2.3.0-x64.dmg` (máy Intel) → kéo **Lua Chill** vào **Applications**.
+- Vì bản build tự động chưa ký Apple Developer Certificate, lần đầu mở bạn **chuột phải → Open** (hoặc chạy `xattr -cr "/Applications/Lua Chill.app"` trong Terminal).
+- Cấp quyền **Accessibility** & **Automation (System Events)** trong *System Settings → Privacy & Security* để đo và ẩn app đang mở.
 
-### Cách 2: Chạy hoặc build trực tiếp trên máy có Node.js 20+
+### Linux (Ubuntu / Debian / Mint / Fedora / Arch...)
+- **Cách 1 (AppImage — mọi distro)**: `chmod +x LuaChill-Linux-2.3.0-x64.AppImage && ./LuaChill-Linux-2.3.0-x64.AppImage`
+- **Cách 2 (Debian / Ubuntu / Mint)**: `sudo apt install ./LuaChill-Linux-2.3.0-x64.deb`
+- Để đo & khóa cửa sổ trên X11, cài thêm 2 gói nhẹ: `sudo apt install xdotool wmctrl` *(đã tự cài sẵn nếu dùng file `.deb`)*.
+
+## Build thủ công (nếu có Node.js 20+)
 ```bash
 cd desktop
 npm install
-npm start            # Chạy thử ngay trên PC
-npm run build:win    # Đóng gói Windows Portable .exe + Setup .exe
-npm run build:mac    # Đóng gói macOS .dmg
-npm run build:linux  # Đóng gói Linux .AppImage
+npm run build:win    # Windows Portable + Setup .exe
+npm run build:mac    # macOS arm64 + x64 .dmg & .zip
+npm run build:linux  # Linux .AppImage, .deb & .tar.gz
 ```

@@ -11,6 +11,7 @@
 'use strict';
 
 const { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, Notification, powerMonitor, shell } = require('electron');
+const os = require('os');
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
@@ -162,10 +163,14 @@ function createMainWindow() {
   mainWin.on('close', e => {
     if (!isQuitting) {
       e.preventDefault();
-      mainWin.hide();
-      if (!notifiedTrayOnce) {
-        notifiedTrayOnce = true;
-        sendDesktopNotification('Lừa Chill đang chạy nền 🌿', 'Ứng dụng thu nhỏ vào khay hệ thống để tiếp tục đo màn hình & nhắc hẹn.');
+      if (tray) {
+        mainWin.hide();
+        if (!notifiedTrayOnce) {
+          notifiedTrayOnce = true;
+          sendDesktopNotification('Lừa Chill đang chạy nền 🌿', 'Ứng dụng thu nhỏ vào khay hệ thống để tiếp tục đo màn hình & nhắc hẹn.');
+        }
+      } else {
+        mainWin.minimize();
       }
     }
   });
@@ -242,6 +247,34 @@ function sendDesktopNotification(title, body, tab) {
   n.show();
 }
 
+/* Hỗ trợ khởi động cùng hệ thống trên cả Windows, macOS và Linux (XDG autostart) */
+function linuxAutostartFile() {
+  return path.join(os.homedir(), '.config', 'autostart', 'luachill.desktop');
+}
+function getAutoLaunchEnabled() {
+  if (process.platform === 'linux') {
+    try { return fs.existsSync(linuxAutostartFile()); } catch (_) { return false; }
+  }
+  try { return !!app.getLoginItemSettings().openAtLogin; } catch (_) { return false; }
+}
+function setAutoLaunchEnabled(enabled) {
+  if (process.platform === 'linux') {
+    const file = linuxAutostartFile();
+    try {
+      if (enabled) {
+        const execPath = process.env.APPIMAGE || process.execPath;
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, `[Desktop Entry]\nType=Application\nName=Lừa Chill\nExec="${execPath}"\nX-GNOME-Autostart-enabled=true\n`, 'utf8');
+      } else if (fs.existsSync(file)) {
+        fs.unlinkSync(file);
+      }
+    } catch (_) {}
+    return getAutoLaunchEnabled();
+  }
+  try { app.setLoginItemSettings({ openAtLogin: !!enabled }); } catch (_) {}
+  return getAutoLaunchEnabled();
+}
+
 function updateTrayMenu() {
   if (!tray || !monitor) return;
   const u = monitor.getUsageSnapshot();
@@ -252,7 +285,7 @@ function updateTrayMenu() {
     : mode === 'groups'
     ? `Theo nhóm (${(monitor.policy.groups || []).length} nhóm) • Toàn máy ${u.totalMinutes}p`
     : `Từng app (${(monitor.policy.blockedPkgs || []).length} app) • Toàn máy ${u.totalMinutes}p`;
-  const loginItem = app.getLoginItemSettings();
+  const autoLaunchOn = getAutoLaunchEnabled();
 
   tray.setToolTip(`Lừa Chill — ${statusLine}`);
   const menu = Menu.buildFromTemplate([
@@ -265,9 +298,9 @@ function updateTrayMenu() {
     {
       label: 'Khởi động cùng máy tính',
       type: 'checkbox',
-      checked: !!loginItem.openAtLogin,
+      checked: autoLaunchOn,
       click: item => {
-        try { app.setLoginItemSettings({ openAtLogin: !!item.checked }); } catch (_) {}
+        setAutoLaunchEnabled(!!item.checked);
         updateTrayMenu();
       }
     },
@@ -286,10 +319,60 @@ function updateTrayMenu() {
 }
 
 function createTray() {
-  const img = nativeImage.createFromPath(TRAY_ICON_PATH);
-  tray = new Tray(img.isEmpty() ? nativeImage.createFromPath(ICON_PATH) : img);
-  tray.on('double-click', () => showMainWindow());
-  updateTrayMenu();
+  try {
+    let img = nativeImage.createFromPath(TRAY_ICON_PATH);
+    if (img.isEmpty()) img = nativeImage.createFromPath(ICON_PATH);
+    if (process.platform === 'darwin') img = img.resize({ width: 18, height: 18 });
+    tray = new Tray(img);
+    tray.on('double-click', () => showMainWindow());
+    updateTrayMenu();
+  } catch (_) {
+    tray = null;
+  }
+}
+
+function setupMacAppMenu() {
+  if (process.platform !== 'darwin') return;
+  try {
+    const dockImg = nativeImage.createFromPath(ICON_PATH);
+    if (app.dock && !dockImg.isEmpty()) app.dock.setIcon(dockImg);
+  } catch (_) {}
+  const template = [
+    {
+      label: 'Lừa Chill',
+      submenu: [
+        { role: 'about', label: 'Giới thiệu Lừa Chill' },
+        { type: 'separator' },
+        { label: 'Mở Đồng hồ & Chặn app', click: () => showMainWindow('module-suc-khoe/health.html#timer') },
+        { label: 'Mở Nhắc hẹn', click: () => showMainWindow('module-suc-khoe/health.html#remind') },
+        { type: 'separator' },
+        { role: 'hide', label: 'Ẩn Lừa Chill' },
+        { role: 'hideOthers' },
+        { role: 'unhide' },
+        { type: 'separator' },
+        {
+          label: 'Thoát Lừa Chill',
+          accelerator: 'Command+Q',
+          click: () => {
+            isQuitting = true;
+            dismissLockOverlay();
+            if (monitor) monitor.flush();
+            app.quit();
+          }
+        }
+      ]
+    },
+    { role: 'editMenu' },
+    {
+      label: 'Window',
+      submenu: [
+        { role: 'minimize' },
+        { role: 'zoom' },
+        { role: 'close' }
+      ]
+    }
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
 /* ---------------- 4. VÒNG LẶP ĐO & CHẶN THỜI GIAN THỰC ---------------- */
@@ -330,16 +413,14 @@ ipcMain.on('lc:setPolicy', (_, p) => {
 ipcMain.handle('lc:getUsage', () => (monitor ? monitor.getUsageSnapshot() : null));
 ipcMain.handle('lc:getInstalledApps', () => (monitor ? monitor.getInstalledApps() : []));
 ipcMain.handle('lc:getSettings', () => ({
-  autoLaunch: !!app.getLoginItemSettings().openAtLogin,
+  autoLaunch: getAutoLaunchEnabled(),
   platform: process.platform,
   version: app.getVersion()
 }));
 ipcMain.handle('lc:setAutoLaunch', (_, enabled) => {
-  try {
-    app.setLoginItemSettings({ openAtLogin: !!enabled });
-  } catch (_) {}
+  const ok = setAutoLaunchEnabled(!!enabled);
   updateTrayMenu();
-  return !!app.getLoginItemSettings().openAtLogin;
+  return ok;
 });
 
 ipcMain.on('lc:openAuth', (_, url) => {
@@ -382,6 +463,7 @@ if (gotLock) {
     reminders = new DesktopReminders(monitor, n => sendDesktopNotification(n.title, n.body, n.tab));
 
     await startStaticServer();
+    setupMacAppMenu();
     createMainWindow();
     createTray();
 

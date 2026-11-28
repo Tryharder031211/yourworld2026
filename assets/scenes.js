@@ -8,10 +8,10 @@ const SCENE={
     for(let i=0;i<46;i++){ const x=U.ri(0,390), y=U.ri(140,600); tufts+=`<path d="M${x} ${y}l-3-6M${x} ${y}l0-7M${x} ${y}l3-6" stroke="#6f8748" stroke-width="1.6"/>`; }
     for(let i=0;i<26;i++){ const x=U.ri(0,390), y=U.ri(140,600); dots+=`<circle cx="${x}" cy="${y}" r="2.2" fill="${U.pick([C.bg,C.rbl,C.yl])}" stroke="${C.dg}" stroke-width="1"/>`; }
     /* Nối liền 100% từ cửa nhà (112,254) → ngã ba (124,288) → đường chính xuống dưới (100,660),
-       nhánh lên đồi SHOP (334,66), và nhánh rẽ nhẹ ra Vườn cây & khu Pets (không đứt quãng) */
+       nhánh lên đồi dừng gọn ngay cổng SHOP (334,86), và nhánh rẽ cong gọn vào cổng chuồng Pets (331,407) */
     const P1='M112 254 C114 274 122 282 124 288 C110 318 82 346 78 408 C74 470 92 532 100 660';
-    const P2='M124 288 C206 300 264 264 294 196 C308 160 320 132 330 104 C336 90 334 80 334 66';
-    const P3='M79 412 C136 422 228 422 330 412';
+    const P2='M124 288 C206 300 264 264 294 196 C310 158 332 126 334 86';
+    const P3='M78 418 C154 428 248 428 316 422 Q331 420 331 407';
     return `<svg width="390" height="600" viewBox="0 0 390 600" style="position:absolute;left:0;top:0;overflow:visible" fill="none" stroke-linecap="round" stroke-linejoin="round">
       <rect x="-800" y="-600" width="1990" height="820" fill="#F7F4D5"/>
       <g stroke="${C.dg}" stroke-width="2" fill="#fff"><path d="M30 40c0-8 12-10 16-4 3-7 15-6 15 2 6 0 7 9 0 9H32c-5 0-6-6-2-7z"/><path d="M180 22c0-7 10-9 14-3 3-6 13-5 13 2 5 0 6 8 0 8h-25c-4 0-5-5-2-7z"/></g>
@@ -27,7 +27,7 @@ const SCENE={
       <g stroke="#e6d9a8" stroke-width="15"><path d="${P3}"/></g>
       <g fill="#d9c98f" stroke="${C.dg}" stroke-width="1.5">
         <ellipse cx="122" cy="288" rx="8" ry="4.5"/><ellipse cx="96" cy="340" rx="7" ry="4"/><ellipse cx="80" cy="422" rx="8" ry="4"/><ellipse cx="88" cy="510" rx="7" ry="4"/>
-        <ellipse cx="216" cy="282" rx="7" ry="4"/><ellipse cx="288" cy="204" rx="6" ry="3.5"/><ellipse cx="268" cy="413" rx="6" ry="3.5"/>
+        <ellipse cx="216" cy="282" rx="7" ry="4"/><ellipse cx="288" cy="204" rx="6" ry="3.5"/><ellipse cx="268" cy="424" rx="6" ry="3.5"/>
       </g>
     </svg>`; },
 
@@ -87,7 +87,7 @@ const SCENE={
       <rect x="70" y="106" width="52" height="52"/>
       <circle cx="50" cy="126" r="11" fill="${C.mnl}"/><circle class="win-glow" cx="50" cy="126" r="9.5" fill="${C.yl}" stroke="none"/><path d="M44 126h12M50 120v12" stroke-width="1.5"/>
       <path d="M142 96v10"/><ellipse cx="142" cy="115" rx="7" ry="10" fill="${C.rb}"/><path d="M137 112h10M137 118h10" stroke-width="1.3"/>
-      <path d="M168 164 V104 M174 164 V116" stroke="${C.mg}" stroke-width="3.2"/><path d="M168 122l-8-4M174 134l8-4" stroke="${C.mg}" stroke-width="2"/>${HOME_SIGN}</svg>`,
+      <path d="M160 164 V106 M166 164 V118" stroke="${C.mg}" stroke-width="3.2"/><path d="M160 124l-7-4M166 134l7-4" stroke="${C.mg}" stroke-width="2"/>${HOME_SIGN}</svg>`,
 
     treehouse:`<svg width="198" height="196" viewBox="0 0 198 196" fill="none" stroke="${C.dg}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
       <ellipse cx="99" cy="189" rx="88" ry="8" fill="${C.dg}" opacity=".18" stroke="none"/>
@@ -106,26 +106,26 @@ const SCENE={
       <path d="M90 123 V186 M108 123 V186 M90 135 H108 M90 148 H108 M90 161 H108 M90 174 H108" stroke="${C.dg}" stroke-width="2.2"/>
       <path d="M22 190 V166" stroke-width="3.5"/><g transform="rotate(-6 22 158)"><rect x="-6" y="147" width="56" height="22" rx="5" fill="${C.bg}"/><text x="22" y="163.5" font-size="15" font-weight="800" text-anchor="middle" fill="${C.dg}" stroke="none" font-family="Baloo 2,sans-serif">Home</text></g></svg>`,
 
-    villa:`<svg width="204" height="196" viewBox="0 0 204 196" fill="none" stroke="${C.dg}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-      <ellipse cx="102" cy="189" rx="94" ry="8" fill="${C.dg}" opacity=".18" stroke="none"/>
+    villa:`<svg width="188" height="196" viewBox="0 0 188 196" fill="none" stroke="${C.dg}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="94" cy="189" rx="86" ry="8" fill="${C.dg}" opacity=".18" stroke="none"/>
       <!-- Tầng 1 & Tầng 2 -->
-      <rect x="26" y="106" width="152" height="80" rx="4" fill="${C.bg}"/>
-      <rect x="40" y="54" width="124" height="54" rx="4" fill="#fbf8e4"/>
-      <path d="M18 110 H186 L176 98 H28 Z" fill="${C.rb}"/>
-      <path d="M28 58 L102 12 L176 58 Z" fill="${C.mn}"/>
-      <path d="M84 36 Q102 24 120 36 V54 H84 Z" fill="${C.bg}"/>
-      <circle cx="102" cy="40" r="8" fill="${C.mnl}"/><circle class="win-glow" cx="102" cy="40" r="7" fill="${C.yl}" stroke="none"/>
+      <rect x="24" y="106" width="140" height="80" rx="4" fill="${C.bg}"/>
+      <rect x="36" y="54" width="116" height="54" rx="4" fill="#fbf8e4"/>
+      <path d="M16 110 H172 L162 98 H26 Z" fill="${C.rb}"/>
+      <path d="M26 58 L94 12 L162 58 Z" fill="${C.mn}"/>
+      <path d="M76 36 Q94 24 112 36 V54 H76 Z" fill="${C.bg}"/>
+      <circle cx="94" cy="40" r="8" fill="${C.mnl}"/><circle class="win-glow" cx="94" cy="40" r="7" fill="${C.yl}" stroke="none"/>
       <!-- Ban công tầng 2 -->
-      <rect x="52" y="68" width="24" height="28" rx="3" fill="${C.mnl}"/><rect class="win-glow" x="54" y="70" width="20" height="24" fill="${C.yl}" stroke="none"/><path d="M64 68v28M52 82h24" stroke-width="1.6"/>
-      <rect x="128" y="68" width="24" height="28" rx="3" fill="${C.mnl}"/><rect class="win-glow" x="130" y="70" width="20" height="24" fill="${C.yl}" stroke="none"/><path d="M140 68v28M128 82h24" stroke-width="1.6"/>
-      <rect x="86" y="66" width="32" height="32" rx="3" fill="${C.rbl}"/><path d="M102 66v32" stroke-width="1.8"/>
-      <path d="M80 96 H124 M84 86 V96 M94 86 V96 M104 86 V96 M114 86 V96 M120 86 V96 M80 86 H124" stroke="${C.dg}" stroke-width="2"/>
+      <rect x="46" y="68" width="22" height="28" rx="3" fill="${C.mnl}"/><rect class="win-glow" x="48" y="70" width="18" height="24" fill="${C.yl}" stroke="none"/><path d="M57 68v28M46 82h22" stroke-width="1.6"/>
+      <rect x="120" y="68" width="22" height="28" rx="3" fill="${C.mnl}"/><rect class="win-glow" x="122" y="70" width="18" height="24" fill="${C.yl}" stroke="none"/><path d="M131 68v28M120 82h22" stroke-width="1.6"/>
+      <rect x="78" y="66" width="32" height="32" rx="3" fill="${C.rbl}"/><path d="M94 66v32" stroke-width="1.8"/>
+      <path d="M72 96 H116 M76 86 V96 M86 86 V96 M96 86 V96 M106 86 V96 M112 86 V96 M72 86 H116" stroke="${C.dg}" stroke-width="2"/>
       <!-- Cửa đôi tầng 1 & cửa sổ lớn -->
-      <path d="M82 186 V136 Q102 122 122 136 V186 Z" fill="${C.rb}"/><path d="M102 129 V186" stroke-width="2"/><circle cx="96" cy="160" r="2" fill="${C.dg}"/><circle cx="108" cy="160" r="2" fill="${C.dg}"/>
-      <rect x="38" y="130" width="30" height="30" rx="4" fill="${C.mnl}"/><rect class="win-glow" x="40" y="132" width="26" height="26" fill="${C.yl}" stroke="none"/><path d="M53 130v30M38 145h30" stroke-width="1.8"/>
-      <rect x="136" y="130" width="30" height="30" rx="4" fill="${C.mnl}"/><rect class="win-glow" x="138" y="132" width="26" height="26" fill="${C.yl}" stroke="none"/><path d="M151 130v30M136 145h30" stroke-width="1.8"/>
-      <circle cx="74" cy="140" r="4" fill="${C.yl}"/><circle cx="130" cy="140" r="4" fill="${C.yl}"/>
-      <path d="M22 190 V166" stroke-width="3.5"/><g transform="rotate(-6 22 158)"><rect x="-6" y="147" width="56" height="22" rx="5" fill="${C.bg}"/><text x="22" y="163.5" font-size="15" font-weight="800" text-anchor="middle" fill="${C.dg}" stroke="none" font-family="Baloo 2,sans-serif">Home</text></g></svg>`
+      <path d="M74 186 V136 Q94 122 114 136 V186 Z" fill="${C.rb}"/><path d="M94 129 V186" stroke-width="2"/><circle cx="88" cy="160" r="2" fill="${C.dg}"/><circle cx="100" cy="160" r="2" fill="${C.dg}"/>
+      <rect x="34" y="130" width="28" height="30" rx="4" fill="${C.mnl}"/><rect class="win-glow" x="36" y="132" width="24" height="26" fill="${C.yl}" stroke="none"/><path d="M48 130v30M34 145h28" stroke-width="1.8"/>
+      <rect x="126" y="130" width="28" height="30" rx="4" fill="${C.mnl}"/><rect class="win-glow" x="128" y="132" width="24" height="26" fill="${C.yl}" stroke="none"/><path d="M140 130v30M126 145h28" stroke-width="1.8"/>
+      <circle cx="68" cy="140" r="3.6" fill="${C.yl}"/><circle cx="120" cy="140" r="3.6" fill="${C.yl}"/>
+      <path d="M18 190 V166" stroke-width="3.5"/><g transform="rotate(-6 18 158)"><rect x="-10" y="147" width="56" height="22" rx="5" fill="${C.bg}"/><text x="18" y="163.5" font-size="15" font-weight="800" text-anchor="middle" fill="${C.dg}" stroke="none" font-family="Baloo 2,sans-serif">Home</text></g></svg>`
   },
   houseOf(id){ return this.HOUSES[id]||this.HOUSES.mushroom; },
   get house(){ return this.HOUSES.mushroom; },
@@ -138,25 +138,25 @@ const SCENE={
     <path id="clkH" d="M22 27v-7" stroke-width="2.8"/><path id="clkM" d="M22 27v-10" stroke-width="1.8"/><circle cx="22" cy="27" r="1.7" fill="${C.dg}"/>
   </svg>`,
 
-  /* Vườn hoa 5 giai đoạn + biển "Vườn cây" dễ thương */
+  /* Vườn hoa 5 giai đoạn + biển "Vườn cây" gọn đẹp, không lấn đường đi */
   garden(stage=4){ const cols=[C.rbl,'#fff',C.mnl,C.yl,C.rb,'#fff',C.rbl]; let f='';
     const leafA=`<path d="M0-9c-6-1-8-5-8-8 4 0 7 3 8 8z" fill="${C.mgl}" stroke-width="1.5"/>`, leafB=`<path d="M0-13c6-1 8-5 8-8-4 0-7 3-8 8z" fill="${C.mgl}" stroke-width="1.5"/>`;
-    for(let i=0;i<7;i++){ const x=24+i*18.7; let g='';
-      if(stage<=0) g=`<ellipse cx="0" cy="-1" rx="6" ry="3" fill="#6b4f35" stroke-width="1.4"/><circle cx="0" cy="-3.4" r="1.7" fill="${C.yl}" stroke-width="1"/>`;
+    for(let i=0;i<7;i++){ const x=21+i*17; let g='';
+      if(stage<=0) g=`<ellipse cx="0" cy="-1" rx="5.5" ry="2.8" fill="#6b4f35" stroke-width="1.4"/><circle cx="0" cy="-3.4" r="1.7" fill="${C.yl}" stroke-width="1"/>`;
       else if(stage===1) g=`<path d="M0 0V-8" stroke-width="2"/><path d="M0-7c-4 0-6-2-6-5 3 0 5 2 6 5zM0-7c4 0 6-2 6-5-3 0-5 2-6 5z" fill="${C.mgl}" stroke-width="1.3"/>`;
       else if(stage===2) g=`<path d="M0 0V-16" stroke-width="2.1"/>${leafA}<path d="M0-11c6-1 8-5 8-8-4 0-7 3-8 8z" fill="${C.mgl}" stroke-width="1.5"/><path d="M0-16c-3-1-4-4-3-6 2 1 3 3 3 6z" fill="${C.mg}" stroke-width="1.2"/>`;
       else if(stage===3) g=`<path d="M0 0V-22" stroke-width="2.2"/>${leafA}${leafB}<g transform="translate(0,-25)"><g class="head"><ellipse rx="3.8" ry="5.4" fill="${cols[i]}"/><path d="M-3.8 1.2c1 3.4 6.6 3.4 7.6 0" fill="${C.mg}" stroke-width="1.3"/></g></g>`;
-      else { const pet=[0,72,144,216,288].map(a=>`<circle cx="${(Math.cos(a*Math.PI/180)*4.6).toFixed(1)}" cy="${(Math.sin(a*Math.PI/180)*4.6).toFixed(1)}" r="4.4" fill="${cols[i]}"/>`).join('');
-        g=`<path d="M0 0V-26" stroke-width="2.2"/>${leafA}${leafB}<g transform="translate(0,-30)"><g class="head">${pet}<circle r="3.2" fill="${C.yl}"/></g></g>`; }
+      else { const pet=[0,72,144,216,288].map(a=>`<circle cx="${(Math.cos(a*Math.PI/180)*4.4).toFixed(1)}" cy="${(Math.sin(a*Math.PI/180)*4.4).toFixed(1)}" r="4.1" fill="${cols[i]}"/>`).join('');
+        g=`<path d="M0 0V-26" stroke-width="2.2"/>${leafA}${leafB}<g transform="translate(0,-30)"><g class="head">${pet}<circle r="3" fill="${C.yl}"/></g></g>`; }
       f+=`<g transform="translate(${x},55)"><g class="fl">${g}</g></g>`; }
-    if(stage>=4) f+=`<g transform="translate(80,40)"><g class="fl"><path d="M0 15V-34" stroke-width="2.6"/><path d="M0-6c-9-1-12-7-12-11 6 0 10 4 12 11zM0-14c9-1 12-7 12-11-6 0-10 4-12 11z" fill="${C.mg}" stroke-width="1.6"/><g transform="translate(0,-40)"><g class="head">${Array.from({length:10},(_,k)=>`<ellipse cx="0" cy="-8.5" rx="3" ry="6" fill="${C.yl}" transform="rotate(${k*36})" stroke-width="1.3"/>`).join('')}<circle r="6" fill="#a87a4e" stroke-width="1.5"/></g></g></g></g>`;
-    return `<svg width="160" height="80" viewBox="0 0 160 80" fill="none" stroke="${C.dg}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="overflow:visible">
-      <ellipse cx="80" cy="74" rx="78" ry="6" fill="${C.dg}" opacity=".16" stroke="none"/>
-      <rect x="4" y="30" width="152" height="42" rx="12" fill="${C.wood}"/><rect x="12" y="36" width="136" height="29" rx="8" fill="${C.soil}"/>
-      <path d="M24 60h4M52 64h5M92 62h4M122 60h5" stroke="#6b4f35" stroke-width="2"/>${f}
+    if(stage>=4) f+=`<g transform="translate(72,40)"><g class="fl"><path d="M0 15V-32" stroke-width="2.6"/><path d="M0-6c-9-1-12-7-12-11 6 0 10 4 12 11zM0-14c9-1 12-7 12-11-6 0-10 4-12 11z" fill="${C.mg}" stroke-width="1.6"/><g transform="translate(0,-38)"><g class="head">${Array.from({length:10},(_,k)=>`<ellipse cx="0" cy="-8" rx="2.8" ry="5.6" fill="${C.yl}" transform="rotate(${k*36})" stroke-width="1.3"/>`).join('')}<circle r="5.6" fill="#a87a4e" stroke-width="1.5"/></g></g></g></g>`;
+    return `<svg width="144" height="80" viewBox="0 0 144 80" fill="none" stroke="${C.dg}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="overflow:visible">
+      <ellipse cx="72" cy="74" rx="70" ry="6" fill="${C.dg}" opacity=".16" stroke="none"/>
+      <rect x="4" y="30" width="136" height="42" rx="12" fill="${C.wood}"/><rect x="12" y="36" width="120" height="29" rx="8" fill="${C.soil}"/>
+      <path d="M22 60h4M48 64h5M84 62h4M112 60h5" stroke="#6b4f35" stroke-width="2"/>${f}
       <!-- Biển gỗ Vườn cây -->
-      <path d="M80 78 V64" stroke-width="3"/>
-      <g transform="rotate(-2 80 68)"><rect x="44" y="61" width="72" height="19" rx="5" fill="${C.bg}"/><text x="80" y="74.5" font-size="11.5" font-weight="800" text-anchor="middle" fill="${C.dg}" stroke="none" font-family="Baloo 2,sans-serif">Vườn cây</text></g>
+      <path d="M72 78 V64" stroke-width="3"/>
+      <g transform="rotate(-2 72 68)"><rect x="36" y="61" width="72" height="19" rx="5" fill="${C.bg}"/><text x="72" y="74.5" font-size="11.5" font-weight="800" text-anchor="middle" fill="${C.dg}" stroke="none" font-family="Baloo 2,sans-serif">Vườn cây</text></g>
     </svg>`; },
 
   penBack:`<svg width="118" height="170" viewBox="0 0 118 170" fill="none" stroke="${C.dg}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
@@ -192,7 +192,7 @@ const toImg=s=>{ const i=new Image(); i.src='data:image/svg+xml;charset=utf-8,'+
 const HUB_SVG=`<svg width="390" height="330" viewBox="0 0 390 330" fill="none" stroke="${C.dg}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="position:absolute;left:0;top:0;overflow:visible">
   <rect x="-700" y="-300" width="1790" height="480" fill="${C.bg}" stroke="none"/>
   <g fill="#fff" stroke-width="2"><path d="M30 40c0-8 12-10 16-4 3-7 15-6 15 2 6 0 7 9 0 9H32c-5 0-6-6-2-7z"/><path d="M320 28c0-7 10-9 14-3 3-6 13-5 13 2 5 0 6 8 0 8h-25c-4 0-5-5-2-7z"/></g>
-  <path d="M-700 176 H1090 V700 H-700Z" fill="${C.mg}"/>
+  <path class="hub-grass" d="M-700 176 H1090 V700 H-700Z" fill="${C.mg}"/>
   <path d="M120 330 L160 200 H230 L270 330Z" fill="#e6d9a8"/>
   <rect x="62" y="70" width="266" height="132" fill="${C.bg}"/>
   <rect x="78" y="34" width="234" height="34" rx="8" fill="${C.mn}"/><text x="195" y="57" font-size="17" font-weight="800" text-anchor="middle" fill="${C.bg}" stroke="none" font-family="Baloo 2,sans-serif">SIÊU THỊ TỈNH THỨC</text>

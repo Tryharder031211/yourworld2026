@@ -25,19 +25,19 @@ const Tasks={
       </div>`+
       list.map(q=>{
         const d=s.quests.done[q.id], catLbl=DATA.QUEST_CATS[q.cat]||'Đời thực';
-        return `<div class="li card ${d?'q-done':''}">
+        return `<div class="li quest-li card ${d?'q-done':''}">
           <div class="tick-wrap">${d&&d.photo?`<img class="thumb" src="${d.photo}" alt="">`:`<div class="thumb" style="display:grid;place-items:center;background:var(--surface)">${sv(IP[q.icon]||IP.quest,32)}</div>`}${d?`<span class="tk">${sv(IP.check,24)}</span>`:''}</div>
           <div class="grow" style="min-width:0">
             <div class="t" style="white-space:normal">${q.name}</div>
-            <div class="row" style="gap:4px;margin-top:3px;flex-wrap:wrap">
+            <div class="row" style="gap:5px;margin-top:5px;flex-wrap:wrap">
               <span class="tag">${sv(IP.gem,13)} +${Core.questGem(q.id)}</span>
               <span class="tag ${q.cat==='care'?'mid':''}">${catLbl}</span>
               ${d?`<span class="tag moss">${d.photo?'Đã gửi ảnh':'Tự động từ game'}</span>`:''}
             </div>
           </div>
-          <div class="row" style="gap:5px;flex:none">
-            ${!d && rerolls>0?`<button class="btn sm" data-reroll="${q.id}" title="Đổi sang Quest ngẫu nhiên khác">↻</button>`:''}
-            ${d&&d.photo?'':`<label class="btn sm ${d?'':'pri'}" style="flex-direction:column;gap:0;padding:4px 8px">${sv(IP.camera,20)}<span style="font-size:11px">${d?'Thêm ảnh':'Chụp / Gửi ảnh'}</span><input type="file" accept="image/*" capture="environment" data-q="${q.id}" hidden></label>`}
+          <div class="row quest-acts" style="gap:7px;flex:none">
+            ${!d && rerolls>0?`<button class="btn sm" data-reroll="${q.id}" title="Đổi sang Quest ngẫu nhiên khác">↻ Đổi</button>`:''}
+            ${d&&d.photo?'':`<label class="btn sm ${d?'':'pri'} quest-cam">${sv(IP.camera,17)}<span>${d?'Thêm ảnh':'Chụp / Gửi ảnh'}</span><input type="file" accept="image/*" capture="environment" data-q="${q.id}" hidden></label>`}
           </div>
         </div>`;
       }).join('')+

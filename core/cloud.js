@@ -24,6 +24,9 @@ const Cloud={
     if(!pendingHash && Bridge.android && window.LuaChillNative.consumePendingAuth){
       try{ pendingHash=window.LuaChillNative.consumePendingAuth()||''; }catch(e){}
     }
+    if(!pendingHash && Bridge.ios && window.LuaChillIOS.consumePendingAuth){
+      try{ pendingHash=window.LuaChillIOS.consumePendingAuth()||''; }catch(e){}
+    }
     if(!pendingHash && Bridge.electron && window.LuaChillDesktop.consumeAuth){
       try{ pendingHash=(await window.LuaChillDesktop.consumeAuth())||''; }catch(e){}
     }
@@ -34,18 +37,19 @@ const Cloud={
       if(this.session) await this.loadUser();
     }
     window.addEventListener('online',()=>this.pushSoon()); },
-  redirectUrl(){ if(Bridge.android) return this.cfg.androidRedirect||'luachill://auth';
+  redirectUrl(){ if(Bridge.android||Bridge.ios) return this.cfg.mobileRedirect||this.cfg.androidRedirect||'luachill://auth';
     if(Bridge.electron) return this.cfg.desktopRedirect||'http://127.0.0.1:45821/auth-callback';
     if(Bridge.ext && chrome.identity) return chrome.identity.getRedirectURL('auth');
     return this.cfg.siteUrl || new URL(Nav.url('home'),location.href).href.split('#')[0].split('?')[0]; },
   async signIn(provider){ if(!this.enabled){ UI.toast('Chưa cấu hình máy chủ (config.js) — xem DEPLOY.md'); return; }
-    if(!Bridge.android && !Bridge.electron && !Bridge.ext && location.protocol==='file:'){
-      UI.modal(`<h3 class="txt-accent">Không thể đăng nhập khi mở file trực tiếp (file://)</h3><p class="muted" style="margin:8px 0">Trình duyệt chặn Google/Discord chuyển hướng về <code>file:///</code>. Hãy mở app qua <b>App Desktop PC</b>, <b>App Android</b>, <b>Chrome Extension</b>, hoặc <code>http://localhost</code>.</p><button class="btn pri full" data-x>Đã hiểu</button>`).box.querySelector('[data-x]').onclick=function(){ this.closest('.modal-wrap').remove(); };
+    if(!Bridge.android && !Bridge.ios && !Bridge.electron && !Bridge.ext && location.protocol==='file:'){
+      UI.modal(`<h3 class="txt-accent">Không thể đăng nhập khi mở file trực tiếp (file://)</h3><p class="muted" style="margin:8px 0">Trình duyệt chặn Google/Discord chuyển hướng về <code>file:///</code>. Hãy mở app qua <b>App Desktop (Windows/macOS/Linux)</b>, <b>App Android / iOS</b>, <b>Chrome Extension</b>, hoặc <code>http://localhost</code>.</p><button class="btn pri full" data-x>Đã hiểu</button>`).box.querySelector('[data-x]').onclick=function(){ this.closest('.modal-wrap').remove(); };
       return;
     }
     const redir=this.redirectUrl();
     const url=`${this.base()}/auth/v1/authorize?provider=${provider}&redirect_to=${encodeURIComponent(redir)}`;
     if(Bridge.android && window.LuaChillNative.openAuth){ window.LuaChillNative.openAuth(url); return; }
+    if(Bridge.ios && window.LuaChillIOS.openAuth){ window.LuaChillIOS.openAuth(url); return; }
     if(Bridge.electron && window.LuaChillDesktop.openAuth){ window.LuaChillDesktop.openAuth(url); UI.toast('Đang mở trình duyệt để đăng nhập...'); return; }
     if(Bridge.ext && chrome.identity){ try{ const r=await chrome.identity.launchWebAuthFlow({url,interactive:true}); await this.handleHash(new URL(r).hash); }catch(e){ UI.toast('Đăng nhập chưa hoàn tất — kiểm tra Redirect URL trong Supabase: '+redir); } return; }
     location.href=url; },

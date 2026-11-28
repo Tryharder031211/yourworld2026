@@ -1,14 +1,17 @@
 {
   "name": "lua-chill-desktop",
-  "version": "2.2.0",
-  "description": "Lừa Chill Desktop App (Electron) — Đo thời gian màn hình thật, khóa 3 chế độ (Lockdown / Từng app / Nhóm app), nhắc hẹn chạy nền & đăng nhập Google/Discord cho Windows/macOS/Linux.",
+  "version": "2.3.0",
+  "description": "Lừa Chill Desktop App (Electron) — Đo thời gian màn hình thật, khóa 3 chế độ (Khóa toàn bộ / Từng app / Nhóm app), nhắc hẹn chạy nền & đăng nhập Google/Discord cho Windows, macOS và Linux.",
+  "author": "Lua Chill Team <support@luachill.app>",
+  "homepage": "https://github.com/Tryharder031211/yourworld2026",
+  "license": "MIT",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "build:win": "electron-builder --win portable nsis",
     "build:win-portable": "electron-builder --win portable",
-    "build:mac": "electron-builder --mac dmg",
-    "build:linux": "electron-builder --linux AppImage"
+    "build:mac": "electron-builder --mac dmg zip",
+    "build:linux": "electron-builder --linux AppImage deb tar.gz"
   },
   "devDependencies": {
     "electron": "^32.2.0",
@@ -62,12 +65,34 @@
     "mac": {
       "icon": "assets/icon.png",
       "category": "public.app-category.lifestyle",
-      "target": ["dmg"]
+      "identity": null,
+      "hardenedRuntime": false,
+      "artifactName": "LuaChill-macOS-${version}-${arch}.${ext}",
+      "target": [
+        { "target": "dmg", "arch": ["arm64", "x64"] },
+        { "target": "zip", "arch": ["arm64", "x64"] }
+      ]
     },
     "linux": {
       "icon": "assets/icon.png",
+      "executableName": "lua-chill",
+      "maintainer": "Lua Chill Team <support@luachill.app>",
       "category": "Utility",
-      "target": ["AppImage"]
+      "artifactName": "LuaChill-Linux-${version}-${arch}.${ext}",
+      "desktop": {
+        "Name": "Lừa Chill",
+        "Comment": "Healthy Habits in a Digital World (UN SDG 3)",
+        "StartupWMClass": "lua-chill-desktop",
+        "Categories": "Utility;Lifestyle;"
+      },
+      "target": [
+        { "target": "AppImage", "arch": ["x64"] },
+        { "target": "deb", "arch": ["x64"] },
+        { "target": "tar.gz", "arch": ["x64"] }
+      ]
+    },
+    "deb": {
+      "depends": ["xdotool", "wmctrl"]
     }
   }
 }
