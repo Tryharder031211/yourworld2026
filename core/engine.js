@@ -369,7 +369,8 @@ class GameCore {
     let sc=s.scheme||(typeof localStorage!=='undefined'&&localStorage.getItem('lc_scheme'))||'light';
     if(th==='darkforest'){ th='forest'; sc='dark'; }
     if(!DATA.THEMES.some(t=>t.id===th)) th='classic';
-    s.theme=th; s.scheme=(sc==='dark'?'dark':'light'); }
+    s.theme=th; s.scheme=(sc==='dark'?'dark':'light');
+    s.lang=s.lang||(typeof I18N!=='undefined'?I18N.code:'vi'); }
   reload(){ this.state=Store.load(); this.migrate(); this.emit('change'); }
   on(e,f){ (this.ls[e]=this.ls[e]||[]).push(f); return ()=>{ this.ls[e]=this.ls[e].filter(x=>x!==f); }; }
   emit(e,d){ (this.ls[e]||[]).slice().forEach(f=>{ try{ f(d); }catch(err){ console.error(err); } }); }
@@ -394,6 +395,7 @@ class GameCore {
         boxes:[{uid:'x1',id:'lamp'}]},
       theme:((typeof localStorage!=='undefined'&&localStorage.getItem('lc_theme'))||'classic')==='darkforest'?'forest':((typeof localStorage!=='undefined'&&localStorage.getItem('lc_theme'))||'classic'),
       scheme:((typeof localStorage!=='undefined'&&localStorage.getItem('lc_scheme'))||((typeof localStorage!=='undefined'&&localStorage.getItem('lc_theme')==='darkforest')?'dark':'light')),
+      lang:(typeof I18N!=='undefined'?I18N.code:'vi'),
       chats:{}, shop:{month:1,history:[]}, monster:{best:0,plays:0}, pendingMorning:null, seenHint:false,
       block:defaultBlock(), reminders:defaultReminders(), care:{streak:0,last:null,combo:{}} };
     this.save(); this.syncPolicy(); this.emit('change'); }

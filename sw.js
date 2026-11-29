@@ -1,10 +1,10 @@
 /* sw.js — Service Worker PWA (bộ đệm app-shell, luôn dùng mạng cho API Supabase) */
 'use strict';
-const CACHE = 'luachill-v5';
+const CACHE = 'luachill-v6';
 const SHELL = [
   './', './index.html', './config.js', './pwa.webmanifest',
   './assets/style.css', './assets/doodle-icons.js', './assets/voxel-donkey.js', './assets/scenes.js',
-  './core/engine.js', './core/ui.js', './core/cloud.js', './core/social.js', './core/lobby.js', './core/demo.js', './core/boot.js',
+  './core/i18n-packs.js', './core/i18n.js', './core/engine.js', './core/ui.js', './core/cloud.js', './core/social.js', './core/lobby.js', './core/demo.js', './core/boot.js',
   './module-suc-khoe/health.html', './module-suc-khoe/tasks.js', './module-suc-khoe/timer.js', './module-suc-khoe/sleep-lock.js',
   './module-tycoon-tamly/tycoon.html', './module-tycoon-tamly/room-decor.js', './module-tycoon-tamly/shop.js',
   './module-tycoon-tamly/fomo.html', './module-tycoon-tamly/game-trend.js', './module-tycoon-tamly/game-monster.js'

@@ -93,6 +93,7 @@ const Boot={
   page:document.body.dataset.page||'index',
   async start(){
     applyTheme();
+    if(typeof I18N!=='undefined'){ I18N.init(); I18N.startObserver(); }
     ensureOverlays();
     UI.app.addEventListener('contextmenu',e=>e.preventDefault());
     /* Callback cho app Android (Custom Tabs), iOS (ASWebAuthenticationSession) & Electron Desktop trả token OAuth */
@@ -123,6 +124,13 @@ const Boot={
     if(!Core.s && this.page!=='index'){ location.replace(Nav.url('home')); return; }
     /* Render giao diện NGAY LẬP TỨC, không để màn trắng khi chờ mạng Supabase */
     this[this.page]();
+    if(typeof I18N!=='undefined'){
+      I18N.applyDOM(UI.app);
+      I18N.on(()=>{
+        if(typeof Core!=='undefined'&&Core.s) Core.emit('change');
+        I18N.applyDOM(UI.app);
+      });
+    }
     if(typeof Cloud!=='undefined'){
       if(/access_token=|error_description=/.test(location.hash)) UI.toast('Đang hoàn tất đăng nhập...');
       Cloud.init().catch(e=>console.warn(e));

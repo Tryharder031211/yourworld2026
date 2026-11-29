@@ -256,19 +256,21 @@ function goShop(){ const s=Core.s;
    START SCREEN — Đăng nhập Google / Discord + tạo chú Lừa khởi đầu
    ============================================================================= */
 const Start={
-  render(onStart){ const el=document.getElementById('start'), s=Core.s; let acc='scarf';
+  render(onStart, keep){ const el=document.getElementById('start'), s=Core.s; let acc=(keep&&keep.acc)||'scarf';
     const meta=Cloud.online?Cloud.meta():null;
-    const preName=(Cloud.profile&&Cloud.profile.name)||(meta&&meta.name)||'';
+    const preName=(keep&&keep.name!==undefined)?keep.name:((Cloud.profile&&Cloud.profile.name)||(meta&&meta.name)||'');
     const authCard=Cloud.online
       ?`<div class="row card tint-moss" style="padding:8px 10px;margin-bottom:10px">${avHTML(Cloud.profile||{avatar_url:meta&&meta.avatar},36)}<div class="grow" style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${U.esc(preName)}</b><span class="muted">Đã kết nối đám mây • ${U.esc((meta&&meta.provider)||'online')}</span></div><button class="btn sm" data-a="logout">${sv(IP.logout,15)}</button></div>`
       :`<div style="margin-bottom:10px">${oauthButtonsHTML()}${!Cloud.enabled?'<p class="muted center" style="margin-top:4px;font-size:11.5px">Chưa cấu hình config.js — vẫn có thể chơi ngoại tuyến</p>':''}</div>`;
+    const langBar=typeof I18N!=='undefined'?I18N.starterBarHTML():'';
 
     el.innerHTML=`<div class="start-wrap">
       <div class="start-hero">
-        <div class="title"><h1>LỪA CHILL</h1><div class="sub">Healthy habits in a digital world</div><div class="sdg"><span class="tag mid">UN SDG 3</span><span class="tag moss">Sống khỏe thời số</span></div></div>
+        <div class="title"><h1>LỪA CHILL</h1><div class="sub">Healthy habits in a digital world</div><div class="sdg"><span class="tag mid" data-no-i18n>UN SDG 3</span><span class="tag moss">Sống khỏe thời số</span></div></div>
         <div class="scene" id="stScene"><div style="position:absolute;left:50%;top:6px;transform:translateX(-30%) scale(1.02)">${SCENE.houseOf(s&&s.decor?s.decor.house:'mushroom')}</div><div style="position:absolute;left:4%;top:118px">${SCENE.tree()}</div><div style="position:absolute;right:2%;top:148px">${SCENE.bush}</div></div>
       </div>
       <div class="form card">
+        ${langBar}
         ${authCard}
         ${s?`<h2 class="txt-accent">Chào mừng trở lại, ${U.esc(s.name)}!</h2>
           <p class="muted">${sv(IP.gem,14)} ${s.gems} Gem • Ngủ ngon ${s.sleep.streak} ngày • Lịch ngủ ${s.sleep.bed} → ${s.sleep.wake}</p>
@@ -282,6 +284,10 @@ const Start={
     </div>`;
     fixAvatars(el);
     bindOAuth(el);
+    if(typeof I18N!=='undefined'){
+      I18N.bindLangUI(el,()=>{ const ni=el.querySelector('#stName'); this.render(onStart,{acc,name:ni?ni.value:preName}); });
+      I18N.applyDOM(el);
+    }
     const dk=new Donkey({scale:1.7,tilt:-16,yaw:22,acc:s?s.acc.on:[acc],mood:'happy',cls:'wave'}); dk.pos(118,256); el.querySelector('#stScene').appendChild(dk.el);
     el.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{ acc=b.dataset.acc; el.querySelectorAll('[data-acc]').forEach(x=>x.classList.toggle('on',x===b)); dk.setAcc([acc]); });
     const lo=el.querySelector('[data-a=logout]'); if(lo) lo.onclick=()=>{ Cloud.signOut(); this.render(onStart); };

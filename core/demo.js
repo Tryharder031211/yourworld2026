@@ -33,7 +33,10 @@ function openSettings(){
           ${oauthButtonsHTML()}
         </div>`;
 
+    const langHTML=typeof I18N!=='undefined'?I18N.settingsCardHTML():'';
+
     sh.body.innerHTML=`${accHTML}
+      ${langHTML}
       <div class="card" style="padding:12px;margin-bottom:10px">
         <div class="row" style="margin-bottom:8px">${sv(IP.roller,18)}<b class="grow">Giao diện màu sắc & Sáng/Tối</b><span class="tag moss">Miễn phí</span></div>
         ${themePickerHTML()}
@@ -57,6 +60,14 @@ function openSettings(){
     fixAvatars(sh.body);
     bindOAuth(sh.body);
     bindThemePicker(sh.body,render);
+    if(typeof I18N!=='undefined'){
+      I18N.bindLangUI(sh.body,()=>{
+        const h2=sh.el.querySelector('.sheet-h h2');
+        if(h2) h2.textContent=I18N.tr('Tài khoản & Cài đặt');
+        render();
+      });
+      I18N.applyDOM(sh.el);
+    }
     sh.body.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{ const a=b.dataset.a;
       if(a==='copy') copyText((Cloud.profile&&Cloud.profile.friend_code)||'','Đã sao chép mã bạn bè!');
       if(a==='ren'){ const v=(sh.body.querySelector('#renIn').value||'').trim(); if(!v) return; try{ await Cloud.rename(v); UI.toast('Đã đổi tên thành '+U.esc(v)); render(); }catch(e){ UI.toast('Lỗi đổi tên: '+e.message); } }

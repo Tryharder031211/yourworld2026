@@ -27,7 +27,7 @@ body{
 button{font-family:inherit;color:inherit}
 input,select{font-family:inherit;color:inherit}
 code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(--code-bg);padding:1px 5px;border-radius:5px}
-.screen{position:absolute;inset:0;display:none;overflow:hidden}
+.screen{position:absolute;inset:0;display:none;overflow:hidden;z-index:0;isolation:isolate}
 .screen.on{display:block}
 .row{display:flex;align-items:center;gap:10px}
 .col{display:flex;flex-direction:column;gap:11px}
@@ -94,6 +94,20 @@ h1,h2,h3{font-weight:800;line-height:1.2}
 .oauth-g{background:var(--surface-in);color:var(--ink);font-size:13.5px;padding:10px 12px}
 .oauth-d{background:var(--tint-teal);color:var(--ink);font-size:13.5px;padding:10px 12px}
 @media (max-width:460px){.oauth-row{grid-template-columns:1fr}}
+
+/* Multi-language picker (20 languages, Starter Screen + Settings + RTL game-canvas guard) */
+.lang-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:10px;margin-bottom:10px;border-bottom:1.5px dashed var(--border-dash)}
+.lang-btn{background:var(--surface-in);color:var(--ink);gap:6px;padding:5px 10px;min-height:32px;font-size:12.5px}
+.lang-code{display:inline-grid;place-items:center;min-width:26px;height:20px;padding:0 5px;border-radius:6px;font-size:10px;font-weight:800;letter-spacing:.3px;border:1.5px solid var(--border);background:var(--tint-moss);color:var(--ink);flex:none}
+.btn.mid .lang-code,.lang-code.on{background:#F7F4D5;color:#0A3323;border-color:#0A3323}
+.lang-quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (min-width:520px){.lang-quick{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.lang-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-height:52vh;overflow-y:auto;padding:2px 2px 6px}
+@media (max-width:350px){.lang-grid{grid-template-columns:1fr}}
+.lang-opt{display:flex;align-items:center;gap:8px;padding:9px 10px;cursor:pointer;text-align:left;min-width:0;background:var(--surface-in);color:var(--ink);transition:background .12s,transform .08s}
+.lang-opt.on{background:var(--tint-active);border-color:var(--accent);box-shadow:2px 3px 0 var(--accent)}
+[dir="rtl"] .world,[dir="rtl"] .d-room,[dir="rtl"] #hubStage,[dir="rtl"] .mon-stage,[dir="rtl"] .mk,[dir="rtl"] #stScene{direction:ltr}
+[dir="rtl"] .lang-opt{text-align:right}
 
 /* ---------- Sheets / modals / toasts ---------- */
 .sheet-wrap{position:absolute;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,51,35,.4);backdrop-filter:blur(2px);animation:fadeIn .18s}
@@ -191,7 +205,7 @@ h1,h2,h3{font-weight:800;line-height:1.2}
 #start .title h1{font-size:38px;color:var(--mn);letter-spacing:1px;text-shadow:2px 2px 0 var(--bg),4px 4px 0 var(--dg)}
 #start .title .sub{font-weight:800;font-size:13px;margin-top:2px}
 #start .sdg{display:inline-flex;gap:6px;align-items:center;margin-top:6px}
-#start .scene{position:relative;width:360px;max-width:100%;height:265px}
+#start .scene{position:relative;width:360px;max-width:100%;height:265px;z-index:0;isolation:isolate}
 #start .form{width:100%;max-width:410px;padding:14px 16px}
 .acc-pick{display:flex;gap:10px}
 .acc-pick button{flex:1;min-width:0;border:2px solid var(--dg);border-radius:var(--r2);background:#fff;padding:8px 6px;font-weight:800;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.2;gap:4px;box-shadow:1.5px 2px 0 var(--dg)}

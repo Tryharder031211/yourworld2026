@@ -29,16 +29,16 @@ const FX={
 const UI={
   app:document.getElementById('app'),
   rel(cx,cy){ const r=this.app.getBoundingClientRect(); return [cx-r.left-this.app.clientLeft, cy-r.top-this.app.clientTop]; },
-  toast(msg){ const t=document.createElement('div'); t.className='toast card'; t.innerHTML=msg; this.app.appendChild(t); setTimeout(()=>t.remove(),2700); },
+  toast(msg){ const t=document.createElement('div'); t.className='toast card'; t.innerHTML=msg; if(typeof I18N!=='undefined'&&I18N.code!=='vi') I18N.applyDOM(t); this.app.appendChild(t); setTimeout(()=>t.remove(),2700); },
   float(html,x,y,color=C.dg){ const f=document.createElement('div'); f.className='float'; f.style.cssText=`left:${x}px;top:${y}px;color:${color}`; f.innerHTML=html; this.app.appendChild(f); setTimeout(()=>f.remove(),1350); },
   floatEl(el,html,color){ if(!el) return; const r=el.getBoundingClientRect(); const [x,y]=this.rel(r.left+r.width/2,r.top); this.float(html,x,y,color); },
   sheet({title,icon,body='',cls='',onClose}){ const w=document.createElement('div'); w.className='sheet-wrap';
     w.innerHTML=`<div class="sheet card ${cls}"><div class="sheet-h">${icon?ic(icon,30):''}<h2>${title}</h2><button class="x-btn" data-x>${sv(IP.x,18)}</button></div><div class="sheet-b">${body}</div></div>`;
-    this.app.appendChild(w); const offs=[];
+    this.app.appendChild(w); if(typeof I18N!=='undefined'&&I18N.code!=='vi') I18N.applyDOM(w); const offs=[];
     const api={el:w,body:w.querySelector('.sheet-b'),track(off){offs.push(off);},close(){ offs.forEach(f=>f()); w.remove(); onClose&&onClose(); }};
     w.addEventListener('pointerdown',e=>{ if(e.target===w) api.close(); }); w.querySelector('[data-x]').onclick=()=>api.close(); return api; },
   modal(html,{cls='',onClose,dismiss=true}={}){ const w=document.createElement('div'); w.className='modal-wrap';
-    w.innerHTML=`<div class="modal card ${cls}">${html}</div>`; this.app.appendChild(w);
+    w.innerHTML=`<div class="modal card ${cls}">${html}</div>`; this.app.appendChild(w); if(typeof I18N!=='undefined'&&I18N.code!=='vi') I18N.applyDOM(w);
     const api={el:w,box:w.querySelector('.modal'),close(){ w.remove(); onClose&&onClose(); }};
     if(dismiss) w.addEventListener('pointerdown',e=>{ if(e.target===w) api.close(); }); return api; },
   confirm({title='Xác nhận',body='',okLabel='Xác nhận',cancelLabel='Để sau',okCls='rose',onOk}={}){
