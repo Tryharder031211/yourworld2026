@@ -60,6 +60,58 @@ const UI={
   bar(v,cls=''){ return `<div class="bar ${cls}"><i style="width:${U.clamp(v)}%"></i></div>`; }
 };
 
+/* ---------- PC Mouse Horizontal Scroll (Wheel + Drag) cho mọi thanh cuộn ngang ---------- */
+(function enableDesktopHScroll(){
+  if(typeof document==='undefined') return;
+  const SEL='#dPanel,.room-tabs,.d-cats,.sp-cats,.stk-tray,.flash-row';
+  const findStrip=t=>t&&t.closest?t.closest(SEL):null;
+  document.addEventListener('wheel',e=>{
+    const el=findStrip(e.target);
+    if(!el || el.scrollWidth<=el.clientWidth+1) return;
+    if(Math.abs(e.deltaY)>Math.abs(e.deltaX) && e.deltaY!==0){
+      const mul=e.deltaMode===1?24:(e.deltaMode===2?el.clientWidth:1);
+      el.scrollLeft+=e.deltaY*mul;
+      e.preventDefault();
+    }
+  },{passive:false});
+
+  let drag=null, blockClickUntil=0;
+  document.addEventListener('mousedown',e=>{
+    if(e.button!==0 || (e.target.closest && e.target.closest('input,select,textarea'))) return;
+    const el=findStrip(e.target);
+    if(!el || el.scrollWidth<=el.clientWidth+1) return;
+    drag={el,x0:e.clientX,s0:el.scrollLeft,moved:false};
+  });
+  window.addEventListener('mousemove',e=>{
+    if(!drag) return;
+    const dx=e.clientX-drag.x0;
+    if(!drag.moved && Math.abs(dx)>6){
+      drag.moved=true;
+      drag.el.classList.add('h-dragging');
+    }
+    if(drag.moved){
+      drag.el.scrollLeft=drag.s0-dx;
+      e.preventDefault();
+    }
+  });
+  const endDrag=()=>{
+    if(!drag) return;
+    if(drag.moved){
+      drag.el.classList.remove('h-dragging');
+      blockClickUntil=performance.now()+80;
+    }
+    drag=null;
+  };
+  window.addEventListener('mouseup',endDrag);
+  window.addEventListener('blur',endDrag);
+  document.addEventListener('click',e=>{
+    if(performance.now()<blockClickUntil && findStrip(e.target)){
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  },true);
+})();
+
 
 /* ---------- Điều hướng giữa các trang (index ↔ module) ---------- */
 const Nav={

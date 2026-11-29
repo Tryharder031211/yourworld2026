@@ -103,17 +103,39 @@ const Decor={
       <div class="d-tools card">
         <div class="tb">${[['shop','shop','Nội thất'],['boxes','box','Hộp đồ'],['houses','home','Ngoại thất'],['wall','roller','Tường'],['floor','roller','Sàn']].map(([t,i,n])=>`<button data-t="${t}">${sv(IP[i],20)}${n}${t==='boxes'?'<span class="badge" id="dBoxN" style="right:4px"></span>':''}</button>`).join('')}</div>
         <div id="dCats" class="d-cats hide"></div>
-        <div id="dPanel" style="margin-top:6px;height:126px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x"></div>
+        <div class="d-panel-wrap">
+          <button type="button" class="d-scroll-btn hide" id="dScrollL" aria-label="Scroll left">‹</button>
+          <div id="dPanel"></div>
+          <button type="button" class="d-scroll-btn hide" id="dScrollR" aria-label="Scroll right">›</button>
+        </div>
       </div>`;
-    this.svg=el.querySelector('#dSvg'); this.tab='shop'; this.cat='all'; this.mode='view'; this.sel=null; this.ghost=null;
+    this.svg=el.querySelector('#dSvg'); this.tab='shop'; this.cat='all'; this.mode='view'; this.sel=null; this.ghost=null; this._panelKey='';
     el.querySelector('[data-a=back]').onclick=()=>this.close(); el.querySelector('[data-a=set]').onclick=()=>openSettings(); el.querySelector('#dInc').onclick=()=>{ this.hidePop(); Shop.collect(); };
     setInterval(()=>{ if(this.isOpen) Shop.renderIncome(); },15000);
     el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{ this.hidePop(); this.sel=null; this.tab=b.dataset.t; this.render(); this.renderPanel(); });
+    const P=el.querySelector('#dPanel'), btnL=el.querySelector('#dScrollL'), btnR=el.querySelector('#dScrollR');
+    const step=()=>Math.max(200,Math.round(P.clientWidth*0.72));
+    btnL.onclick=()=>{ P.scrollBy({left:-step(),behavior:'smooth'}); setTimeout(()=>this.updateArrows(),320); };
+    btnR.onclick=()=>{ P.scrollBy({left:step(),behavior:'smooth'}); setTimeout(()=>this.updateArrows(),320); };
+    P.addEventListener('scroll',()=>this.updateArrows(),{passive:true});
+    P.addEventListener('wheel',()=>setTimeout(()=>this.updateArrows(),30),{passive:true});
+    new ResizeObserver(()=>this.updateArrows()).observe(P);
     this.svg.addEventListener('pointerdown',e=>this.onDown(e)); this.svg.addEventListener('pointermove',e=>this.onMove(e));
     this.svg.addEventListener('contextmenu',e=>e.preventDefault());
     Core.on('decor',()=>{ if(this.isOpen){ this.render(); this.renderPanel(); } }); Core.on('gems',()=>{ if(this.isOpen) this.renderTop(); });
     this.dk=new Donkey({scale:1.05,tilt:-22,yaw:-35,acc:Core.s.acc.on}); el.querySelector('#dDk').appendChild(this.dk.el);
     new ResizeObserver(()=>this.placeDk()).observe(el.querySelector('#dRoom')); },
+  updateArrows(){
+    const P=document.getElementById('dPanel'), btnL=document.getElementById('dScrollL'), btnR=document.getElementById('dScrollR');
+    if(!P||!btnL||!btnR) return;
+    const can=P.scrollWidth>P.clientWidth+4;
+    btnL.classList.toggle('hide',!can);
+    btnR.classList.toggle('hide',!can);
+    if(can){
+      btnL.disabled=P.scrollLeft<=2;
+      btnR.disabled=P.scrollLeft+P.clientWidth>=P.scrollWidth-2;
+    }
+  },
   open(){ this.isOpen=true; App.show('decor'); this.mode='view'; this.sel=null; this.ghost=null; this.dk.setAcc(Core.s.acc.on); this.dk.setMood(Core.mood()); this.render(); this.renderPanel(); this.renderTop(); this.placeDk(); this.banner(''); },
   close(){ this.isOpen=false; this.hidePop(); Nav.go('home'); },
   renderRooms(){
@@ -173,6 +195,8 @@ const Decor={
   hidePop(){ if(this.pop){ this.pop.remove(); this.pop=null; } },
   renderPanel(){
     const P=document.getElementById('dPanel'), catsEl=document.getElementById('dCats'), D=Core.s.decor, R=Core.curRoom();
+    const key=this.tab+'|'+this.cat, prevScroll=key===this._panelKey?P.scrollLeft:0;
+    this._panelKey=key;
     document.querySelectorAll('#decor [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===this.tab));
     catsEl.classList.toggle('hide',this.tab!=='shop');
     if(this.tab==='shop'){
@@ -188,6 +212,8 @@ const Decor={
     }
     else { const kind=this.tab, list=kind==='wall'?DATA.WALLS:DATA.FLOORS;
       P.innerHTML=`<div class="muted">${kind==='wall'?'Màu sơn tường':'Màu sàn nhà'} (${(DATA.ROOMS[D.activeRoom]||{}).name||''}) • ${DATA.PAINT_COST} Gem / lần đổi</div><div class="swatches">${list.map(c=>`<div class="sw ${R[kind]===c?'on':''}" style="background:${c}" data-c="${c}"></div>`).join('')}</div>`;
-      P.querySelectorAll('[data-c]').forEach(s=>s.onclick=()=>{ if(Core.paint(kind,s.dataset.c)) UI.toast(kind==='wall'?'Tường mới xinh quá!':'Sàn nhà mới tinh!'); else UI.toast('Chưa đủ Gem'); }); } },
+      P.querySelectorAll('[data-c]').forEach(s=>s.onclick=()=>{ if(Core.paint(kind,s.dataset.c)) UI.toast(kind==='wall'?'Tường mới xinh quá!':'Sàn nhà mới tinh!'); else UI.toast('Chưa đủ Gem'); }); }
+    P.scrollLeft=prevScroll;
+    this.updateArrows(); },
   openBox(box){ Shop.openBox(box); }
 };

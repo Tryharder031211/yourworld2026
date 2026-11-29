@@ -384,9 +384,17 @@ h1,h2,h3{font-weight:800;line-height:1.2}
 .house-mini svg{max-width:62px;max-height:54px;width:auto;height:auto}
 #dPanel .house-mini{width:54px;height:44px}
 #dPanel .house-mini svg{max-width:52px;max-height:42px}
-.d-room{position:absolute;left:0;right:0;top:calc(108px + env(safe-area-inset-top,0px));bottom:calc(224px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;touch-action:none;z-index:1}
+.d-room{position:absolute;left:0;right:0;top:calc(108px + env(safe-area-inset-top,0px));bottom:calc(238px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;touch-action:none;z-index:1}
 .d-room svg{width:100%;height:100%}
 .d-tools{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:10px;z-index:5;max-width:780px;margin:0 auto}
+.d-panel-wrap{display:flex;align-items:center;gap:6px;margin-top:6px}
+#dPanel{flex:1;min-width:0;height:136px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;padding:2px 2px 6px}
+#dPanel .btn.sm{min-height:26px;padding:2px 8px;font-size:11.5px}
+.d-scroll-btn{width:28px;height:68px;flex:none;border:2px solid var(--border);border-radius:10px;background:var(--surface-in);color:var(--ink);font-size:20px;font-weight:800;line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:1.5px 2px 0 var(--border);transition:transform .08s,opacity .15s}
+.d-scroll-btn:active{transform:translate(1px,1.5px);box-shadow:none}
+.d-scroll-btn:disabled{opacity:.32;pointer-events:none}
+@media (max-width:460px){.d-scroll-btn{display:none}}
+.h-dragging,.h-dragging *{cursor:grabbing!important;user-select:none!important}
 .d-tools .tb{display:flex;gap:6px;justify-content:space-between}
 .d-tools .tb button{flex:1;min-width:0;border:2px solid var(--border);background:var(--surface-in);border-radius:var(--r2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:800;font-size:11px;line-height:1.15;text-align:center;padding:6px 2px;cursor:pointer;position:relative;box-shadow:1.5px 2px 0 var(--border);color:var(--ink)}
 .d-tools .tb button.on{background:var(--mg);color:#0A3323}
@@ -606,6 +614,13 @@ h1,h2,h3{font-weight:800;line-height:1.2}
 .pet-lv{position:absolute;left:50%;bottom:calc(var(--s,1) * 34px + 4px);transform:translateX(-50%);font-size:9px;font-weight:800;background:var(--bg);color:#0A3323;border:1.5px solid var(--dg);border-radius:8px;padding:0 4px;line-height:12px;white-space:nowrap;pointer-events:none}
 .room-tabs,.d-cats,.sp-cats,.stk-tray,#dPanel,.flash-row{scrollbar-width:none}
 .room-tabs::-webkit-scrollbar,.d-cats::-webkit-scrollbar,.sp-cats::-webkit-scrollbar,.stk-tray::-webkit-scrollbar,#dPanel::-webkit-scrollbar,.flash-row::-webkit-scrollbar{display:none}
+@media (hover:hover) and (pointer:fine){
+  #dPanel,.room-tabs,.d-cats,.sp-cats,.stk-tray,.flash-row{scrollbar-width:thin;scrollbar-color:var(--mg) transparent}
+  #dPanel::-webkit-scrollbar,.room-tabs::-webkit-scrollbar,.d-cats::-webkit-scrollbar,.sp-cats::-webkit-scrollbar,.stk-tray::-webkit-scrollbar,.flash-row::-webkit-scrollbar{display:block;height:7px}
+  #dPanel::-webkit-scrollbar-track,.room-tabs::-webkit-scrollbar-track,.d-cats::-webkit-scrollbar-track,.sp-cats::-webkit-scrollbar-track,.stk-tray::-webkit-scrollbar-track,.flash-row::-webkit-scrollbar-track{background:var(--code-bg);border-radius:999px}
+  #dPanel::-webkit-scrollbar-thumb,.room-tabs::-webkit-scrollbar-thumb,.d-cats::-webkit-scrollbar-thumb,.sp-cats::-webkit-scrollbar-thumb,.stk-tray::-webkit-scrollbar-thumb,.flash-row::-webkit-scrollbar-thumb{background:var(--mg);border-radius:999px;border:1.5px solid var(--border)}
+  #dPanel::-webkit-scrollbar-thumb:hover,.room-tabs::-webkit-scrollbar-thumb:hover,.d-cats::-webkit-scrollbar-thumb:hover,.sp-cats::-webkit-scrollbar-thumb:hover,.stk-tray::-webkit-scrollbar-thumb:hover,.flash-row::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+}
 .kibble{position:absolute;width:6px;height:6px;border-radius:50%;background:#e0b27a;border:1.2px solid var(--dg);pointer-events:none;z-index:7050}
 .stage-strip{display:flex;gap:4px;margin-top:6px}
 .stage-strip span{flex:1;text-align:center;font-size:10px;font-weight:800;border:1.8px solid var(--dg);border-radius:9px;padding:2px 0;background:#fff}
