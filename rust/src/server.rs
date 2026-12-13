@@ -210,7 +210,7 @@ pub fn start(www_root: Option<PathBuf>, callbacks: ServerCallbacks) -> std::io::
             let root = Arc::clone(&root_canon);
             let cb = Arc::clone(&cb);
             thread::spawn(move || {
-                handle_connection(stream, root.as_ref().map(|p| p.as_path()), &cb);
+                handle_connection(stream, (*root).as_deref(), &cb);
             });
         }
     });
