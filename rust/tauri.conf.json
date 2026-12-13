@@ -27,7 +27,7 @@
       "www": "www"
     },
     "shortDescription": "Cozy digital wellbeing & anti-FOMO life-sim (UN SDG 3)",
-    "longDescription": "Lừa Chill built in native Rust (Tauri v2): real foreground screen-time tracking, 3 exclusive lock modes, 8h bedtime lock overlay, smart reminders, system tray, and 20 languages.",
+    "longDescription": "Lừa Chill built in native Rust (Tauri v2): Windows, macOS, Linux, Android, and iOS support with 20 languages, real desktop app blocking, 8h bedtime lock, and smart reminders.",
     "windows": {
       "webviewInstallMode": {
         "type": "downloadBootstrapper"
@@ -35,6 +35,12 @@
     },
     "macOS": {
       "minimumSystemVersion": "10.15"
+    },
+    "iOS": {
+      "minimumSystemVersion": "15.0"
+    },
+    "android": {
+      "minSdkVersion": 26
     },
     "linux": {
       "deb": {

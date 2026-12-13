@@ -4,7 +4,7 @@
 //! - macOS: `ioreg` idle time, `osascript` app control, and LaunchAgent autostart.
 //! - Linux: `xprintidle`, `xdotool`/`xprop`/`wmctrl` + `/proc`, and XDG autostart.
 
-/// Returns the platform identifier expected by the Lừa Chill web frontend (`Bridge.desktopOsLabel()`).
+/// Returns the platform identifier expected by the Lừa Chill web frontend.
 pub fn platform_js_name() -> &'static str {
     #[cfg(target_os = "windows")]
     {
@@ -14,14 +14,31 @@ pub fn platform_js_name() -> &'static str {
     {
         "darwin"
     }
-    #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
+    #[cfg(target_os = "android")]
+    {
+        "android"
+    }
+    #[cfg(target_os = "ios")]
+    {
+        "ios"
+    }
+    #[cfg(all(
+        not(target_os = "windows"),
+        not(target_os = "macos"),
+        not(target_os = "android"),
+        not(target_os = "ios")
+    ))]
     {
         "linux"
     }
 }
 
 /// Sanitize a process key before passing it to an external script/shell command.
-#[cfg(not(target_os = "windows"))]
+#[cfg(all(
+    not(target_os = "windows"),
+    not(target_os = "android"),
+    not(target_os = "ios")
+))]
 fn sanitize_ident(raw: &str) -> String {
     raw.chars()
         .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | ' '))
@@ -166,14 +183,14 @@ mod imp {
             1
         }
 
-        let mut ctx = MinCtx {
+        let ctx = MinCtx {
             target: norm_key(target_key),
         };
         if ctx.target.is_empty() {
             return;
         }
         unsafe {
-            EnumWindows(Some(enum_cb), (&mut ctx as *mut MinCtx) as LPARAM);
+            EnumWindows(Some(enum_cb), (&ctx as *const MinCtx) as LPARAM);
         }
     }
 
@@ -208,13 +225,13 @@ mod imp {
             1
         }
 
-        let mut ctx = CloseCtx {
+        let ctx = CloseCtx {
             target: norm_key(target_key),
             self_pid: std::process::id(),
             is_exempt,
         };
         unsafe {
-            EnumWindows(Some(enum_cb), (&mut ctx as *mut CloseCtx) as LPARAM);
+            EnumWindows(Some(enum_cb), (&ctx as *const CloseCtx) as LPARAM);
         }
     }
 
@@ -384,7 +401,12 @@ mod imp {
 // =============================================================================
 // LINUX IMPLEMENTATION (X11 / xdotool / wmctrl / /proc + XDG autostart)
 // =============================================================================
-#[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
+#[cfg(all(
+    not(target_os = "windows"),
+    not(target_os = "macos"),
+    not(target_os = "android"),
+    not(target_os = "ios")
+))]
 mod imp {
     use std::collections::HashSet;
     use std::fs;
@@ -521,6 +543,30 @@ mod imp {
     }
 }
 
+// =============================================================================
+// MOBILE STUB (Android / iOS — OS sandboxing restricts cross-app process access)
+// =============================================================================
+#[cfg(any(target_os = "android", target_os = "ios"))]
+mod imp {
+    pub fn get_idle_seconds() -> u64 {
+        0
+    }
+    pub fn get_active_process() -> Option<(String, u32)> {
+        None
+    }
+    pub fn scan_running_apps() -> Vec<String> {
+        Vec::new()
+    }
+    pub fn minimize_process(_target_key: &str) {}
+    pub fn close_process_and_show_desktop(_target_key: &str, _is_exempt: fn(&str) -> bool) {}
+    pub fn get_auto_launch() -> bool {
+        false
+    }
+    pub fn set_auto_launch(_enabled: bool) -> bool {
+        false
+    }
+}
+
 pub fn get_idle_seconds() -> u64 {
     imp::get_idle_seconds()
 }
@@ -547,15 +593,4 @@ pub fn get_auto_launch() -> bool {
 
 pub fn set_auto_launch(enabled: bool) -> bool {
     imp::set_auto_launch(enabled)
-}
-
-/// Opens an external HTTP/HTTPS URL (used for Google/Discord OAuth in default browser).
-pub fn open_external_url(url: &str) {
-    let trimmed = url.trim();
-    if trimmed.starts_with("https://") || trimmed.starts_with("http://") {
-        if open::that(trimmed).is_err() {
-            #[cfg(target_os = "linux")]
-            let _ = std::process::Command::new("xdg-open").arg(trimmed).spawn();
-        }
-    }
 }

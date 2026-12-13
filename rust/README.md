@@ -1,61 +1,55 @@
-# Lừa Chill — Native Rust Edition (Tauri v2)
+# Lừa Chill — Native Rust Edition (Tauri v2 • Desktop + Mobile)
 
-Phiên bản **Rust thuần** của ứng dụng Desktop **Lừa Chill** (Windows • macOS • Linux), thay thế hoàn toàn Node.js/Electron bằng bộ máy hệ thống viết bằng Rust + Tauri v2 (~8–15 MB thay vì ~180 MB của Electron, tiêu thụ RAM thấp hơn ~5×).
+Phiên bản **Rust thuần** của **Lừa Chill** trên **5 nền tảng** từ 1 thư mục `rust/` duy nhất:
+- **Desktop:** Windows (`.exe`/`.msi`), macOS (`.dmg`), Linux (`.AppImage`/`.deb`) — ~8–15 MB thay vì ~180 MB của Electron
+- **Mobile:** Android (`.apk`) & iOS (`.ipa` unsigned) qua Tauri v2 Mobile
+
+## So sánh nhanh giữa bản Rust và bản Native Mobile riêng
+
+| Nền tảng | Bản Rust (`rust/`) | Bản Native riêng |
+| :--- | :--- | :--- |
+| **Windows / macOS / Linux** | Đo & chặn app thật 3 chế độ (Win32 FFI / osascript / xdotool), System Tray, Lock Overlay toàn màn hình, nhắc hẹn, OAuth | `desktop/` (Electron ~180 MB) |
+| **Android** | Full app + Rust policy/reminders + thông báo gốc + OAuth trình duyệt (`build-rust-mobile.yml`) | `android/` (Kotlin) — **khuyên dùng nếu cần khóa cứng app hệ thống** (`UsageStats` + `AccessibilityService` + `Draw Over Other Apps`) |
+| **iOS** | Full app + Rust policy/reminders + thông báo gốc + OAuth trình duyệt (`build-rust-mobile.yml`) | `ios/` (SwiftUI) — tính năng tương đương (do sandbox Apple) |
 
 ## Kiến trúc Rust (`rust/src/`)
 
 | File | Chức năng |
 | :--- | :--- |
-| `src/main.rs` | Điểm khởi chạy nhị phân (`windows_subsystem = "windows"` ở bản release) |
-| `src/lib.rs` | Runtime Tauri v2, System Tray động, cửa sổ chính + Lock Overlay toàn màn hình, cầu nối `window.LuaChillDesktop` & `window.LuaChillLock`, 10 lệnh IPC |
-| `src/platform.rs` | Tích hợp OS gốc: **Windows Win32 FFI (`windows-sys`)** đo cửa sổ foreground, idle time, danh sách app đang mở, thu nhỏ/đóng cửa sổ & Registry Autostart (không cần gọi PowerShell mỗi 10s); **macOS** (`ioreg` / `osascript` / LaunchAgent); **Linux** (`xprintidle` / `xdotool` / `wmctrl` / `/proc` / XDG Autostart) |
-| `src/monitor.rs` | Bộ đếm thời gian màn hình thật & đánh giá 3 chế độ chặn độc lập (`lockdown` chừa 3 app khẩn cấp, `apps` giới hạn riêng từng app, `groups` giới hạn theo nhóm) + khóa giờ ngủ 8 tiếng + unit test `cargo test` |
-| `src/reminders.rs` | Bộ nhắc hẹn chạy nền 5 mốc thông minh (Nhiệm vụ sáng/chiều, Giờ dậy, Điểm danh 8h, Sắp/đến giờ ngủ, Gần chạm giới hạn) |
-| `src/server.rs` | Máy chủ HTTP thuần Rust (`std::net::TcpListener`, `127.0.0.1:45821`) phục vụ giao diện Lừa Chill, cầu nối OAuth Google/Discord (`/auth-callback`, `/auth-done`), màn hình khóa (`/__lock-overlay`) và khóa phiên duy nhất (`/__focus`) |
+| `src/main.rs` | Điểm khởi chạy nhị phân desktop (`windows_subsystem = "windows"`) |
+| `src/lib.rs` | Runtime Tauri v2 đa nền tảng (`#[cfg(desktop)]` cho Tray/Overlay/HTTP server + `#[cfg(mobile)]` cho Android/iOS WebView), 10 lệnh IPC |
+| `src/platform.rs` | Win32 FFI gốc (`windows-sys`), macOS (`ioreg`/`osascript`/LaunchAgent), Linux (`xprintidle`/`xdotool`/`wmctrl`/`/proc`/XDG) và mobile stub an toàn |
+| `src/monitor.rs` | Bộ đếm thời gian màn hình & 3 chế độ chặn (`lockdown`, `apps`, `groups`) + khóa ngủ 8h + unit test |
+| `src/reminders.rs` | Bộ nhắc hẹn thông minh 5 mốc chạy nền + unit test |
+| `src/server.rs` | Máy chủ HTTP thuần Rust (`127.0.0.1:45821`, desktop) phục vụ app, OAuth callback, Lock Overlay và khóa phiên duy nhất |
 
-## Yêu cầu cài đặt (build trên máy cá nhân)
-
-- **Rust toolchain** (1.77+): cài qua [rustup.rs](https://rustup.rs)
-- **Windows**: WebView2 Runtime (có sẵn trên Windows 10/11) + Visual Studio Build Tools (C++)
-- **macOS**: Xcode Command Line Tools (`xcode-select --install`)
-- **Linux (Ubuntu/Debian)**:
-  ```bash
-  sudo apt-get update && sudo apt-get install -y \
-    libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdotool wmctrl
-  ```
-
-## Chạy thử & Unit Tests
+## Chạy thử & Build trên máy cá nhân
 
 ```bash
 cd rust
 
-# Chạy toàn bộ unit test Rust (monitor, 3 chế độ khóa, reminders, HTTP server)
+# 1. Chạy unit test Rust
 cargo test
 
-# Chạy ứng dụng chế độ phát triển (tự đọc thẳng mã nguồn web từ thư mục cha)
+# 2. Chạy Desktop chế độ phát triển
 cargo run
-```
 
-## Đóng gói file cài đặt (Windows / macOS / Linux)
-
-### Windows (PowerShell)
-```powershell
-cd rust
-.\sync-web.ps1
+# 3. Đóng gói Desktop (Windows: .\sync-web.ps1 | macOS/Linux: ./sync-web.sh)
 npx --yes @tauri-apps/cli@2 build
-```
-Output: `rust/target/release/bundle/nsis/*.exe` và `rust/target/release/bundle/msi/*.msi`.
 
-### macOS / Linux
-```bash
-cd rust
-chmod +x sync-web.sh && ./sync-web.sh
-npx --yes @tauri-apps/cli@2 build
+# 4. Build Mobile Android (cần Android SDK + NDK_HOME + target aarch64-linux-android)
+./sync-web.sh
+npx --yes @tauri-apps/cli@2 android init --ci
+npx --yes @tauri-apps/cli@2 android build --apk --debug
+
+# 5. Build Mobile iOS (trên macOS + Xcode + target aarch64-apple-ios)
+./sync-web.sh
+npx --yes @tauri-apps/cli@2 ios init --ci
+npx --yes @tauri-apps/cli@2 ios build
 ```
-Output:
-- **macOS:** `rust/target/release/bundle/dmg/*.dmg`
-- **Linux:** `rust/target/release/bundle/appimage/*.AppImage` và `rust/target/release/bundle/deb/*.deb`
 
 ## Build tự động trên GitHub Actions
 
-Workflow `.github/workflows/build-rust.yml` tự động chạy `cargo test` và build bộ cài native Rust cho cả **Windows, macOS và Linux** — chỉ cần push lên GitHub hoặc bấm **Run workflow** trong tab **Actions**.
+Upload cả 2 file workflow vào `.github/workflows/` trên GitHub:
+- `.github/workflows/build-rust.yml` → **Windows (`.exe`/`.msi`), macOS (`.dmg`), Linux (`.AppImage`/`.deb`)**
+- `.github/workflows/build-rust-mobile.yml` → **Android (`.apk`) & iOS (`.ipa`)**

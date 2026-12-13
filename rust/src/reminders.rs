@@ -70,7 +70,7 @@ impl DesktopReminders {
 
         let day = monitor.day_key_at(now);
         let bed_now = monitor.is_bedtime_at(now);
-        let usage = monitor.get_usage_snapshot();
+        let usage = monitor.get_usage_snapshot_at(now);
         let p = monitor.policy.clone();
         let r = &p.reminders;
 

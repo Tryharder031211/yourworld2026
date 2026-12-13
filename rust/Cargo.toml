@@ -1,7 +1,7 @@
 [package]
 name = "lua-chill-rust"
 version = "2.3.0"
-description = "Lừa Chill Native Rust Desktop App (Tauri v2) — Real screen-time tracking, 3-mode app blocker, 8h bedtime lock, smart reminders, system tray, and OAuth bridge."
+description = "Lừa Chill Native Rust App (Tauri v2) — Desktop (Windows, macOS, Linux) + Mobile (Android, iOS)."
 authors = ["Lua Chill Team <support@luachill.app>"]
 edition = "2021"
 license = "MIT"
@@ -15,12 +15,15 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["tray-icon", "image-png", "image-ico"] }
+tauri = { version = "2", features = [] }
 tauri-plugin-notification = "2"
+tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 chrono = "0.4"
-open = "5"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png", "image-ico"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = [

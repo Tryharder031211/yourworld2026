@@ -472,6 +472,10 @@ impl DesktopMonitor {
 
     pub fn get_usage_snapshot(&mut self) -> UsageSnapshot {
         let now = self.now_local();
+        self.get_usage_snapshot_at(now)
+    }
+
+    pub fn get_usage_snapshot_at(&mut self, now: DateTime<Local>) -> UsageSnapshot {
         self.ensure_day(now);
         let mode = if self.policy.block_mode.is_empty() {
             "apps"
@@ -548,7 +552,7 @@ impl DesktopMonitor {
             return BlockDecision::allow();
         }
         self.ensure_day(now);
-        let u = self.get_usage_snapshot();
+        let u = self.get_usage_snapshot_at(now);
         let p = &self.policy;
         let day = self.day_key_at(now);
         let bed = self.is_bedtime_at(now) && p.broken_night.as_deref() != Some(day.as_str());
@@ -775,12 +779,12 @@ mod tests {
         let steam = ActiveProcess {
             key: "steam".into(),
             label: "Steam".into(),
-            pid: 9999,
+            pid: 0,
         };
         let zalo = ActiveProcess {
             key: "zalo".into(),
             label: "Zalo PC".into(),
-            pid: 9998,
+            pid: 0,
         };
 
         assert!(mon.check_process_at(&steam, now).blocked);
@@ -809,12 +813,12 @@ mod tests {
         let discord = ActiveProcess {
             key: "discord".into(),
             label: "Discord".into(),
-            pid: 4001,
+            pid: 0,
         };
         let steam = ActiveProcess {
             key: "steam".into(),
             label: "Steam".into(),
-            pid: 4002,
+            pid: 0,
         };
 
         assert!(mon.check_process_at(&discord, now).blocked);
@@ -846,12 +850,12 @@ mod tests {
         let cs2 = ActiveProcess {
             key: "cs2".into(),
             label: "Counter-Strike 2".into(),
-            pid: 5001,
+            pid: 0,
         };
         let code = ActiveProcess {
             key: "code".into(),
             label: "VS Code".into(),
-            pid: 5002,
+            pid: 0,
         };
 
         assert!(mon.check_process_at(&cs2, now).blocked);

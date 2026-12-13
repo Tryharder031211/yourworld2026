@@ -1,41 +1,60 @@
-//! Lừa Chill — Native Rust Desktop Runtime (Tauri v2).
+//! Lừa Chill — Native Rust Cross-Platform Runtime (Tauri v2).
 //!
-//! Replaces Electron with a ~10 MB native Rust application while preserving 100%
-//! feature parity across Windows, macOS, and Linux:
-//! - Pure-Rust HTTP + Google/Discord OAuth callback server (`127.0.0.1:45821`)
-//! - Native foreground process tracking & 3-mode blocking (`lockdown` / `apps` / `groups`)
-//! - Always-on-top fullscreen Lock Overlay window
-//! - System Tray icon + live status menu + close-to-tray background mode
-//! - Native OS smart reminders + Start-at-Login toggle
+//! Supports all 5 platforms from a single Rust codebase:
+//! - Desktop (Windows, macOS, Linux): Pure-Rust HTTP + OAuth server (`127.0.0.1:45821`),
+//!   native foreground process tracking & 3-mode blocking (`lockdown` / `apps` / `groups`),
+//!   always-on-top fullscreen Lock Overlay, System Tray + close-to-tray, Start-at-Login,
+//!   and native smart reminders.
+//! - Mobile (Android, iOS): Bundled WebView (`WebviewUrl::App`), persisted Rust policy &
+//!   reminder engine, native OS notifications (`tauri-plugin-notification`), and external
+//!   browser OAuth (`tauri-plugin-opener`).
 
 pub mod monitor;
 pub mod platform;
 pub mod reminders;
+#[cfg(desktop)]
 pub mod server;
 
-use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
-use tauri::image::Image;
-use tauri::menu::{CheckMenuItemBuilder, Menu, MenuBuilder, MenuItem};
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, Manager, State, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_notification::NotificationExt;
+use tauri_plugin_opener::OpenerExt;
 
-use crate::monitor::{
-    display_name, is_exempt_key, norm_key, ActiveProcess, BlockDecision, DesktopMonitor,
-    InstalledApp, Policy, UsageSnapshot,
-};
+use crate::monitor::{BlockDecision, DesktopMonitor, InstalledApp, Policy, UsageSnapshot};
 use crate::reminders::DesktopReminders;
+
+#[cfg(desktop)]
+use std::path::PathBuf;
+#[cfg(desktop)]
+use std::sync::atomic::AtomicU64;
+#[cfg(desktop)]
+use std::time::{SystemTime, UNIX_EPOCH};
+#[cfg(desktop)]
+use tauri::image::Image;
+#[cfg(desktop)]
+use tauri::menu::{CheckMenuItemBuilder, Menu, MenuItem, PredefinedMenuItem};
+#[cfg(desktop)]
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+#[cfg(desktop)]
+use tauri::{Emitter, Url, WindowEvent};
+
+#[cfg(desktop)]
+use crate::monitor::{display_name, is_exempt_key, norm_key, ActiveProcess};
+#[cfg(desktop)]
 use crate::server::{ServerCallbacks, PORT};
 
+#[cfg(desktop)]
 const SAMPLE_SEC: u64 = 10;
+#[cfg(desktop)]
 const TRAY_ID: &str = "com.luachill.rust.tray";
+#[cfg(desktop)]
 const TRAY_PNG_BYTES: &[u8] = include_bytes!("../icons/tray.png");
+#[cfg(desktop)]
 const APP_PNG_BYTES: &[u8] = include_bytes!("../icons/icon.png");
 
 pub struct AppState {
@@ -44,7 +63,9 @@ pub struct AppState {
     pub pending_auth: Mutex<Option<String>>,
     pub current_lock: Mutex<Option<BlockDecision>>,
     pub is_quitting: AtomicBool,
+    #[cfg(desktop)]
     pub notified_tray_once: AtomicBool,
+    #[cfg(desktop)]
     pub last_lock_trigger_ms: AtomicU64,
 }
 
@@ -64,6 +85,19 @@ pub struct NotifyPayload {
     pub body: Option<String>,
 }
 
+fn send_notification(app: &AppHandle, title: &str, body: &str) {
+    let _ = app
+        .notification()
+        .builder()
+        .title(if title.is_empty() { "Lừa Chill" } else { title })
+        .body(body)
+        .show();
+}
+
+// =============================================================================
+// DESKTOP-ONLY HELPERS (Windows / macOS / Linux)
+// =============================================================================
+#[cfg(desktop)]
 fn now_ms() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -71,6 +105,7 @@ fn now_ms() -> u64 {
         .unwrap_or(0)
 }
 
+#[cfg(desktop)]
 fn build_bridge_init_script() -> String {
     let plat = platform::platform_js_name();
     format!(
@@ -148,6 +183,7 @@ fn build_bridge_init_script() -> String {
     )
 }
 
+#[cfg(desktop)]
 const LOCK_INIT_SCRIPT: &str = r#"(function(){
   if (window.location.origin !== 'http://127.0.0.1:45821') return;
   if (window.LuaChillLock) return;
@@ -185,6 +221,44 @@ const LOCK_INIT_SCRIPT: &str = r#"(function(){
   };
 })();"#;
 
+#[cfg(mobile)]
+fn build_mobile_init_script() -> String {
+    let plat = platform::platform_js_name();
+    format!(
+        r#"(function(){{
+  if (window.LuaChillRustMobile) return;
+  function invokeCmd(cmd, args) {{
+    const t = window.__TAURI__;
+    if (t && t.core && typeof t.core.invoke === 'function') {{
+      return t.core.invoke(cmd, args || {{}});
+    }}
+    return Promise.resolve(null);
+  }}
+  window.LuaChillRustMobile = {{
+    runtime: 'rust',
+    platform: '{plat}',
+    setPolicy: function(policy) {{
+      invokeCmd('lc_set_policy', {{ policy: policy || {{}} }}).catch(function(){{}});
+    }},
+    getUsage: function() {{
+      return invokeCmd('lc_get_usage');
+    }},
+    getSettings: function() {{
+      return invokeCmd('lc_get_settings');
+    }},
+    openAuth: function(url) {{
+      invokeCmd('lc_open_auth', {{ url: String(url || '') }}).catch(function(){{}});
+    }},
+    notify: function(payload) {{
+      invokeCmd('lc_notify', {{ payload: payload || {{}} }}).catch(function(){{}});
+    }}
+  }};
+}})();"#,
+        plat = plat
+    )
+}
+
+#[cfg(desktop)]
 fn resolve_www_root(app: &AppHandle) -> PathBuf {
     if let Ok(res_dir) = app.path().resource_dir() {
         let bundled = res_dir.join("www");
@@ -207,15 +281,7 @@ fn resolve_www_root(app: &AppHandle) -> PathBuf {
     std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
 }
 
-fn send_notification(app: &AppHandle, title: &str, body: &str) {
-    let _ = app
-        .notification()
-        .builder()
-        .title(if title.is_empty() { "Lừa Chill" } else { title })
-        .body(body)
-        .show();
-}
-
+#[cfg(desktop)]
 fn build_tray_menu(app: &AppHandle, status_line: &str) -> tauri::Result<Menu<tauri::Wry>> {
     let status_item = MenuItem::with_id(
         app,
@@ -238,19 +304,27 @@ fn build_tray_menu(app: &AppHandle, status_line: &str) -> tauri::Result<Menu<tau
         .build(app)?;
     let quit_item = MenuItem::with_id(app, "quit", "Thoát hoàn toàn", true, None::<&str>)?;
 
-    MenuBuilder::new(app)
-        .item(&status_item)
-        .separator()
-        .item(&open_item)
-        .item(&timer_item)
-        .item(&remind_item)
-        .separator()
-        .item(&auto_item)
-        .separator()
-        .item(&quit_item)
-        .build()
+    let sep1 = PredefinedMenuItem::separator(app)?;
+    let sep2 = PredefinedMenuItem::separator(app)?;
+    let sep3 = PredefinedMenuItem::separator(app)?;
+
+    Menu::with_items(
+        app,
+        &[
+            &status_item,
+            &sep1,
+            &open_item,
+            &timer_item,
+            &remind_item,
+            &sep2,
+            &auto_item,
+            &sep3,
+            &quit_item,
+        ],
+    )
 }
 
+#[cfg(desktop)]
 fn refresh_tray(app: &AppHandle) {
     let status_line = {
         let state = app.state::<AppState>();
@@ -267,6 +341,7 @@ fn refresh_tray(app: &AppHandle) {
     }
 }
 
+#[cfg(desktop)]
 fn create_or_show_main_window(app: &AppHandle, relative_url: Option<&str>) {
     if let Some(win) = app.get_webview_window("main") {
         if let Some(rel) = relative_url {
@@ -293,7 +368,7 @@ fn create_or_show_main_window(app: &AppHandle, relative_url: Option<&str>) {
         .title("Lừa Chill — Healthy Habits in a Digital World (Rust)")
         .inner_size(1120.0, 820.0)
         .min_inner_size(400.0, 680.0)
-        .initialization_script(&build_bridge_init_script());
+        .initialization_script(build_bridge_init_script());
 
     if let Ok(win) = builder.build() {
         if let Ok(icon) = Image::from_bytes(APP_PNG_BYTES) {
@@ -302,6 +377,7 @@ fn create_or_show_main_window(app: &AppHandle, relative_url: Option<&str>) {
     }
 }
 
+#[cfg(desktop)]
 fn show_lock_overlay(app: &AppHandle, decision: BlockDecision) {
     {
         let state = app.state::<AppState>();
@@ -332,6 +408,7 @@ fn show_lock_overlay(app: &AppHandle, decision: BlockDecision) {
         .build();
 }
 
+#[cfg(desktop)]
 fn dismiss_lock_overlay(app: &AppHandle) {
     {
         let state = app.state::<AppState>();
@@ -344,6 +421,7 @@ fn dismiss_lock_overlay(app: &AppHandle) {
     }
 }
 
+#[cfg(desktop)]
 fn url_encode_component(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for b in s.bytes() {
@@ -357,7 +435,7 @@ fn url_encode_component(s: &str) -> String {
 }
 
 // =============================================================================
-// TAURI IPC COMMANDS
+// CROSS-PLATFORM TAURI IPC COMMANDS
 // =============================================================================
 #[tauri::command]
 async fn lc_set_policy(
@@ -365,6 +443,7 @@ async fn lc_set_policy(
     state: State<'_, AppState>,
     policy: Policy,
 ) -> Result<(), String> {
+    #[cfg(desktop)]
     let should_dismiss = {
         let Ok(mut mon) = state.monitor.lock() else {
             return Ok(());
@@ -386,10 +465,22 @@ async fn lc_set_policy(
         }
     };
 
-    if should_dismiss {
-        dismiss_lock_overlay(&app);
+    #[cfg(desktop)]
+    {
+        if should_dismiss {
+            dismiss_lock_overlay(&app);
+        }
+        refresh_tray(&app);
     }
-    refresh_tray(&app);
+
+    #[cfg(mobile)]
+    {
+        let _ = app;
+        if let Ok(mut mon) = state.monitor.lock() {
+            mon.set_policy(policy);
+        }
+    }
+
     Ok(())
 }
 
@@ -426,13 +517,19 @@ fn lc_get_settings(app: AppHandle) -> DesktopSettings {
 #[tauri::command]
 fn lc_set_auto_launch(app: AppHandle, enabled: bool) -> bool {
     let ok = platform::set_auto_launch(enabled);
+    #[cfg(desktop)]
     refresh_tray(&app);
+    #[cfg(mobile)]
+    let _ = app;
     ok
 }
 
 #[tauri::command]
-fn lc_open_auth(url: String) {
-    platform::open_external_url(&url);
+fn lc_open_auth(app: AppHandle, url: String) {
+    let trimmed = url.trim();
+    if trimmed.starts_with("https://") || trimmed.starts_with("http://") {
+        let _ = app.opener().open_url(trimmed, None::<&str>);
+    }
 }
 
 #[tauri::command]
@@ -463,36 +560,43 @@ async fn lc_lock_action(
     state: State<'_, AppState>,
     action: String,
 ) -> Result<(), String> {
-    let info = state.current_lock.lock().ok().and_then(|mut g| g.take());
-    dismiss_lock_overlay(&app);
-    state
-        .last_lock_trigger_ms
-        .store(now_ms().saturating_add(2500), Ordering::Relaxed);
+    #[cfg(desktop)]
+    {
+        let info = state.current_lock.lock().ok().and_then(|mut g| g.take());
+        dismiss_lock_overlay(&app);
+        state
+            .last_lock_trigger_ms
+            .store(now_ms().saturating_add(2500), Ordering::Relaxed);
 
-    let Some(info) = info else {
-        return Ok(());
-    };
-    if action == "return" {
-        platform::minimize_process(&info.proc_key);
-        let app_label = if info.app_name.is_empty() {
-            info.proc_key.as_str()
-        } else {
-            info.app_name.as_str()
+        let Some(info) = info else {
+            return Ok(());
         };
-        let enc = url_encode_component(app_label);
-        let reason = if info.reason.is_empty() {
-            "screen"
+        if action == "return" {
+            platform::minimize_process(&info.proc_key);
+            let app_label = if info.app_name.is_empty() {
+                info.proc_key.as_str()
+            } else {
+                info.app_name.as_str()
+            };
+            let enc = url_encode_component(app_label);
+            let reason = if info.reason.is_empty() {
+                "screen"
+            } else {
+                info.reason.as_str()
+            };
+            let tab = if reason == "bed" { "sleep" } else { "tasks" };
+            let rel = format!(
+                "module-suc-khoe/health.html?blocked={}&reason={}#{}",
+                enc, reason, tab
+            );
+            create_or_show_main_window(&app, Some(&rel));
         } else {
-            info.reason.as_str()
-        };
-        let tab = if reason == "bed" { "sleep" } else { "tasks" };
-        let rel = format!(
-            "module-suc-khoe/health.html?blocked={}&reason={}#{}",
-            enc, reason, tab
-        );
-        create_or_show_main_window(&app, Some(&rel));
-    } else {
-        platform::close_process_and_show_desktop(&info.proc_key, is_exempt_key);
+            platform::close_process_and_show_desktop(&info.proc_key, is_exempt_key);
+        }
+    }
+    #[cfg(mobile)]
+    {
+        let _ = (app, state, action);
     }
     Ok(())
 }
@@ -500,11 +604,33 @@ async fn lc_lock_action(
 // =============================================================================
 // BACKGROUND MONITOR & REMINDER LOOPS
 // =============================================================================
-fn spawn_background_loops(app: AppHandle) {
-    let monitor_app = app.clone();
+fn spawn_reminders_loop(app: AppHandle) {
+    thread::spawn(move || loop {
+        thread::sleep(Duration::from_secs(30));
+        let state = app.state::<AppState>();
+        if state.is_quitting.load(Ordering::Relaxed) {
+            break;
+        }
+        let events = {
+            let Ok(mut mon) = state.monitor.lock() else {
+                continue;
+            };
+            let Ok(mut rem) = state.reminders.lock() else {
+                continue;
+            };
+            rem.tick(&mut mon)
+        };
+        for ev in events {
+            send_notification(&app, &ev.title, &ev.body);
+        }
+    });
+}
+
+#[cfg(desktop)]
+fn spawn_desktop_monitor_loop(app: AppHandle) {
     thread::spawn(move || loop {
         thread::sleep(Duration::from_secs(SAMPLE_SEC));
-        let state = monitor_app.state::<AppState>();
+        let state = app.state::<AppState>();
         if state.is_quitting.load(Ordering::Relaxed) {
             break;
         }
@@ -532,15 +658,15 @@ fn spawn_background_loops(app: AppHandle) {
             mon.check_process(&proc_info)
         };
 
-        refresh_tray(&monitor_app);
+        refresh_tray(&app);
 
         if !decision.blocked {
             continue;
         }
-        if monitor_app.get_webview_window("lock-overlay").is_some() {
+        if app.get_webview_window("lock-overlay").is_some() {
             continue;
         }
-        if let Some(main_win) = monitor_app.get_webview_window("main") {
+        if let Some(main_win) = app.get_webview_window("main") {
             if main_win.is_focused().unwrap_or(false) {
                 continue;
             }
@@ -551,43 +677,23 @@ fn spawn_background_loops(app: AppHandle) {
             continue;
         }
         state.last_lock_trigger_ms.store(now, Ordering::Relaxed);
-        show_lock_overlay(&monitor_app, decision);
-    });
-
-    let remind_app = app;
-    thread::spawn(move || loop {
-        thread::sleep(Duration::from_secs(30));
-        let state = remind_app.state::<AppState>();
-        if state.is_quitting.load(Ordering::Relaxed) {
-            break;
-        }
-        let events = {
-            let Ok(mut mon) = state.monitor.lock() else {
-                continue;
-            };
-            let Ok(mut rem) = state.reminders.lock() else {
-                continue;
-            };
-            rem.tick(&mut mon)
-        };
-        for ev in events {
-            send_notification(&remind_app, &ev.title, &ev.body);
-        }
+        show_lock_overlay(&app, decision);
     });
 }
 
 // =============================================================================
-// APPLICATION ENTRYPOINT
+// APPLICATION ENTRYPOINT (Desktop + Android + iOS)
 // =============================================================================
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    // Single-instance check via localhost server port: if already running, focus existing window & exit.
+    #[cfg(desktop)]
     if server::notify_running_instance() {
         return;
     }
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             lc_set_policy,
             lc_get_usage,
@@ -613,127 +719,139 @@ pub fn run() {
                 pending_auth: Mutex::new(None),
                 current_lock: Mutex::new(None),
                 is_quitting: AtomicBool::new(false),
+                #[cfg(desktop)]
                 notified_tray_once: AtomicBool::new(false),
+                #[cfg(desktop)]
                 last_lock_trigger_ms: AtomicU64::new(0),
             };
             app.manage(state);
 
-            // Start embedded pure-Rust HTTP + OAuth server on 127.0.0.1:45821
-            let www_root = resolve_www_root(&handle);
-            let auth_handle = handle.clone();
-            let focus_handle = handle.clone();
-            server::start(
-                www_root,
-                ServerCallbacks {
-                    on_auth: Box::new(move |hash| {
-                        let st = auth_handle.state::<AppState>();
-                        if let Ok(mut g) = st.pending_auth.lock() {
-                            *g = Some(hash.clone());
+            #[cfg(desktop)]
+            {
+                let www_root = resolve_www_root(&handle);
+                let auth_handle = handle.clone();
+                let focus_handle = handle.clone();
+                server::start(
+                    www_root,
+                    ServerCallbacks {
+                        on_auth: Box::new(move |hash| {
+                            let st = auth_handle.state::<AppState>();
+                            if let Ok(mut g) = st.pending_auth.lock() {
+                                *g = Some(hash.clone());
+                            }
+                            create_or_show_main_window(&auth_handle, None);
+                            if let Some(win) = auth_handle.get_webview_window("main") {
+                                let _ = win.emit("lc:authCallback", hash);
+                            }
+                        }),
+                        on_focus: Box::new(move || {
+                            create_or_show_main_window(&focus_handle, None);
+                        }),
+                    },
+                )
+                .expect("failed to start Lừa Chill local HTTP server on 127.0.0.1:45821");
+
+                let init_status = {
+                    let st = app.state::<AppState>();
+                    let mut mon = st.monitor.lock().unwrap();
+                    mon.tray_status_line()
+                };
+                let tray_menu = build_tray_menu(&handle, &init_status)?;
+                let tray_icon = Image::from_bytes(TRAY_PNG_BYTES)
+                    .or_else(|_| Image::from_bytes(APP_PNG_BYTES))?;
+
+                TrayIconBuilder::with_id(TRAY_ID)
+                    .icon(tray_icon)
+                    .menu(&tray_menu)
+                    .tooltip(format!("Lừa Chill — {}", init_status))
+                    .show_menu_on_left_click(false)
+                    .on_menu_event(|app_handle, event| match event.id().as_ref() {
+                        "open" => create_or_show_main_window(app_handle, None),
+                        "timer" => create_or_show_main_window(
+                            app_handle,
+                            Some("module-suc-khoe/health.html#timer"),
+                        ),
+                        "remind" => create_or_show_main_window(
+                            app_handle,
+                            Some("module-suc-khoe/health.html#remind"),
+                        ),
+                        "auto_launch" => {
+                            let next = !platform::get_auto_launch();
+                            let _ = platform::set_auto_launch(next);
+                            refresh_tray(app_handle);
                         }
-                        create_or_show_main_window(&auth_handle, None);
-                        if let Some(win) = auth_handle.get_webview_window("main") {
-                            let _ = win.emit("lc:authCallback", hash);
+                        "quit" => {
+                            let st = app_handle.state::<AppState>();
+                            st.is_quitting.store(true, Ordering::Relaxed);
+                            dismiss_lock_overlay(app_handle);
+                            if let Ok(mon) = st.monitor.lock() {
+                                mon.flush();
+                            }
+                            app_handle.exit(0);
                         }
-                    }),
-                    on_focus: Box::new(move || {
-                        create_or_show_main_window(&focus_handle, None);
-                    }),
-                },
-            )
-            .expect("failed to start Lừa Chill local HTTP server on 127.0.0.1:45821");
-
-            // Create System Tray
-            let init_status = {
-                let st = app.state::<AppState>();
-                let mut mon = st.monitor.lock().unwrap();
-                mon.tray_status_line()
-            };
-            let tray_menu = build_tray_menu(&handle, &init_status)?;
-            let tray_icon = Image::from_bytes(TRAY_PNG_BYTES)
-                .or_else(|_| Image::from_bytes(APP_PNG_BYTES))?;
-
-            TrayIconBuilder::with_id(TRAY_ID)
-                .icon(tray_icon)
-                .menu(&tray_menu)
-                .tooltip(format!("Lừa Chill — {}", init_status))
-                .show_menu_on_left_click(false)
-                .on_menu_event(|app_handle, event| match event.id().as_ref() {
-                    "open" => create_or_show_main_window(app_handle, None),
-                    "timer" => create_or_show_main_window(
-                        app_handle,
-                        Some("module-suc-khoe/health.html#timer"),
-                    ),
-                    "remind" => create_or_show_main_window(
-                        app_handle,
-                        Some("module-suc-khoe/health.html#remind"),
-                    ),
-                    "auto_launch" => {
-                        let next = !platform::get_auto_launch();
-                        let _ = platform::set_auto_launch(next);
-                        refresh_tray(app_handle);
-                    }
-                    "quit" => {
-                        let st = app_handle.state::<AppState>();
-                        st.is_quitting.store(true, Ordering::Relaxed);
-                        dismiss_lock_overlay(app_handle);
-                        if let Ok(mon) = st.monitor.lock() {
-                            mon.flush();
+                        _ => {}
+                    })
+                    .on_tray_icon_event(|tray, event| {
+                        if matches!(
+                            event,
+                            TrayIconEvent::Click {
+                                button: MouseButton::Left,
+                                button_state: MouseButtonState::Up,
+                                ..
+                            } | TrayIconEvent::DoubleClick {
+                                button: MouseButton::Left,
+                                ..
+                            }
+                        ) {
+                            create_or_show_main_window(tray.app_handle(), None);
                         }
-                        app_handle.exit(0);
-                    }
-                    _ => {}
-                })
-                .on_tray_icon_event(|tray, event| {
-                    if matches!(
-                        event,
-                        TrayIconEvent::Click {
-                            button: MouseButton::Left,
-                            button_state: MouseButtonState::Up,
-                            ..
-                        } | TrayIconEvent::DoubleClick {
-                            button: MouseButton::Left,
-                            ..
-                        }
-                    ) {
-                        create_or_show_main_window(tray.app_handle(), None);
-                    }
-                })
-                .build(app)?;
+                    })
+                    .build(app)?;
 
-            // Open main Lừa Chill window
-            create_or_show_main_window(&handle, None);
+                create_or_show_main_window(&handle, None);
+                spawn_desktop_monitor_loop(handle.clone());
+            }
 
-            // Start 10s monitor & 30s reminders threads
-            spawn_background_loops(handle);
+            #[cfg(mobile)]
+            {
+                WebviewWindowBuilder::new(&handle, "main", WebviewUrl::App("index.html".into()))
+                    .initialization_script(build_mobile_init_script())
+                    .build()?;
+            }
 
+            spawn_reminders_loop(handle);
             Ok(())
-        })
-        .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
-                let app = window.app_handle();
-                let state = app.state::<AppState>();
-                if window.label() == "lock-overlay" {
-                    let locked = state
-                        .current_lock
-                        .lock()
-                        .map(|g| g.is_some())
-                        .unwrap_or(false);
-                    if locked && !state.is_quitting.load(Ordering::Relaxed) {
-                        api.prevent_close();
-                    }
-                } else if window.label() == "main" && !state.is_quitting.load(Ordering::Relaxed) {
+        });
+
+    #[cfg(desktop)]
+    let builder = builder.on_window_event(|window, event| {
+        if let WindowEvent::CloseRequested { api, .. } = event {
+            let app = window.app_handle();
+            let state = app.state::<AppState>();
+            if window.label() == "lock-overlay" {
+                let locked = state
+                    .current_lock
+                    .lock()
+                    .map(|g| g.is_some())
+                    .unwrap_or(false);
+                if locked && !state.is_quitting.load(Ordering::Relaxed) {
                     api.prevent_close();
-                    let _ = window.hide();
-                    if !state.notified_tray_once.swap(true, Ordering::Relaxed) {
-                        send_notification(
-                            app,
-                            "Lừa Chill đang chạy nền 🌿",
-                            "Ứng dụng thu nhỏ vào khay hệ thống để tiếp tục đo màn hình & nhắc hẹn.",
-                        );
-                    }
+                }
+            } else if window.label() == "main" && !state.is_quitting.load(Ordering::Relaxed) {
+                api.prevent_close();
+                let _ = window.hide();
+                if !state.notified_tray_once.swap(true, Ordering::Relaxed) {
+                    send_notification(
+                        app,
+                        "Lừa Chill đang chạy nền 🌿",
+                        "Ứng dụng thu nhỏ vào khay hệ thống để tiếp tục đo màn hình & nhắc hẹn.",
+                    );
                 }
             }
-        })
+        }
+    });
+
+    builder
         .run(tauri::generate_context!())
-        .expect("error while running Lừa Chill Rust desktop app");
+        .expect("error while running Lừa Chill Rust app");
 }

@@ -1,0 +1,11 @@
+{
+  "identifier": "mobile",
+  "description": "Mobile capability for Lừa Chill Rust on Android and iOS.",
+  "platforms": ["android", "iOS"],
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "notification:default",
+    "opener:default"
+  ]
+}
