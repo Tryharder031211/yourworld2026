@@ -1,0 +1,153 @@
+name: Build Rust Mobile Apps (Android APK & iOS IPA)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-rust-android:
+    runs-on: ubuntu-22.04
+    env:
+      NDK_VERSION: "26.2.11394342"
+      CARGO_INCREMENTAL: 0
+      RUST_BACKTRACE: short
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable + Android targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: |
+            aarch64-linux-android
+            armv7-linux-androideabi
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './rust -> target'
+
+      - name: Set up Node.js 20 & Tauri v2 CLI
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Tauri v2 CLI
+        run: npm install -g @tauri-apps/cli@2
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Android SDK & NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            build-tools;34.0.0
+            platforms;android-34
+            platform-tools
+            ndk;${{ env.NDK_VERSION }}
+
+      - name: Export NDK_HOME
+        run: |
+          echo "NDK_HOME=${ANDROID_HOME}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Sync web assets into rust/www
+        working-directory: rust
+        run: |
+          sed -i.bak 's/\r$//' sync-web.sh && rm -f sync-web.sh.bak
+          chmod +x sync-web.sh
+          ./sync-web.sh
+
+      - name: Initialize Tauri v2 Android project
+        working-directory: rust
+        run: tauri android init --ci
+
+      - name: Build Rust Android APK (ARM64 + ARMv7)
+        working-directory: rust
+        run: tauri android build --apk --debug --target aarch64 --target armv7
+
+      - name: Upload Rust Android APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lua-chill-rust-android-apk
+          path: rust/gen/android/app/build/outputs/apk/**/*.apk
+
+  build-rust-ios:
+    runs-on: macos-latest
+    env:
+      CARGO_INCREMENTAL: 0
+      RUST_BACKTRACE: short
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable + iOS ARM64 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './rust -> target'
+
+      - name: Set up Node.js 20 & Tauri v2 CLI
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Tauri v2 CLI
+        run: npm install -g @tauri-apps/cli@2
+
+      - name: Sync web assets into rust/www
+        working-directory: rust
+        run: |
+          sed -i.bak 's/\r$//' sync-web.sh && rm -f sync-web.sh.bak
+          chmod +x sync-web.sh
+          ./sync-web.sh
+
+      - name: Initialize Tauri v2 iOS Xcode project
+        working-directory: rust
+        run: tauri ios init --ci
+
+      - name: Build unsigned Rust iOS app (.app)
+        working-directory: rust
+        run: |
+          PROJ=$(ls -d gen/apple/*.xcodeproj | head -n 1)
+          SCHEME=$(xcodebuild -list -project "$PROJ" | awk '/Schemes:/{f=1;next} f && NF{gsub(/^[ \t]+|[ \t]+$/,""); if($0 ~ /_iOS$/){print; exit}}')
+          echo "Using Xcode project=$PROJ scheme=$SCHEME"
+          xcodebuild \
+            -project "$PROJ" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath gen/apple/build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Package unsigned Rust iOS IPA
+        working-directory: rust
+        run: |
+          APP_PATH=$(find gen/apple/build/Build/Products/Release-iphoneos -maxdepth 2 -name "*.app" | head -n 1)
+          test -d "$APP_PATH"
+          rm -rf gen/apple/dist gen/apple/Payload
+          mkdir -p gen/apple/dist gen/apple/Payload
+          cp -R "$APP_PATH" gen/apple/Payload/
+          (cd gen/apple && zip -qry dist/LuaChill-Rust-iOS-2.3.0-unsigned.ipa Payload)
+          rm -rf gen/apple/Payload
+          ls -lh gen/apple/dist/LuaChill-Rust-iOS-2.3.0-unsigned.ipa
+
+      - name: Upload Rust iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lua-chill-rust-ios-ipa
+          path: rust/gen/apple/dist/LuaChill-Rust-iOS-2.3.0-unsigned.ipa

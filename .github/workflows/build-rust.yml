@@ -32,10 +32,13 @@ jobs:
         with:
           workspaces: './rust -> target'
 
-      - name: Set up Node.js 20 (for Tauri v2 CLI bundler)
+      - name: Set up Node.js 20 & Tauri v2 CLI
         uses: actions/setup-node@v4
         with:
           node-version: 20
+
+      - name: Install Tauri v2 CLI
+        run: npm install -g @tauri-apps/cli@2
 
       - name: Install Linux Tauri v2 dependencies
         if: matrix.platform == 'ubuntu-22.04'
@@ -73,7 +76,7 @@ jobs:
         env:
           NO_STRIP: true
           APPIMAGE_EXTRACT_AND_RUN: 1
-        run: npx --yes @tauri-apps/cli@2 build
+        run: tauri build
 
       - name: Upload Windows Rust installers
         if: matrix.platform == 'windows-latest'
