@@ -116,38 +116,14 @@ jobs:
         working-directory: rust
         run: tauri ios init --ci
 
-      - name: Build unsigned Rust iOS app (.app)
+      - name: Build unsigned Rust iOS IPA (ARM64)
         working-directory: rust
         run: |
-          PROJ=$(ls -d gen/apple/*.xcodeproj | head -n 1)
-          SCHEME=$(xcodebuild -list -project "$PROJ" | awk '/Schemes:/{f=1;next} f && NF{gsub(/^[ \t]+|[ \t]+$/,""); if($0 ~ /_iOS$/){print; exit}}')
-          echo "Using Xcode project=$PROJ scheme=$SCHEME"
-          xcodebuild \
-            -project "$PROJ" \
-            -scheme "$SCHEME" \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath gen/apple/build \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            DEVELOPMENT_TEAM="" \
-            build
-
-      - name: Package unsigned Rust iOS IPA
-        working-directory: rust
-        run: |
-          APP_PATH=$(find gen/apple/build/Build/Products/Release-iphoneos -maxdepth 2 -name "*.app" | head -n 1)
-          test -d "$APP_PATH"
-          rm -rf gen/apple/dist gen/apple/Payload
-          mkdir -p gen/apple/dist gen/apple/Payload
-          cp -R "$APP_PATH" gen/apple/Payload/
-          (cd gen/apple && zip -qry dist/LuaChill-Rust-iOS-2.3.0-unsigned.ipa Payload)
-          rm -rf gen/apple/Payload
-          ls -lh gen/apple/dist/LuaChill-Rust-iOS-2.3.0-unsigned.ipa
+          tauri ios build --ci --no-sign --target aarch64
+          find gen/apple/build -name "*.ipa" -exec ls -lh {} +
 
       - name: Upload Rust iOS IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: lua-chill-rust-ios-ipa
-          path: rust/gen/apple/dist/LuaChill-Rust-iOS-2.3.0-unsigned.ipa
+          path: rust/gen/apple/build/**/*.ipa
