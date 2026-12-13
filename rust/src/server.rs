@@ -22,7 +22,7 @@ pub struct ServerCallbacks {
     pub on_focus: Box<dyn Fn() + Send + Sync>,
 }
 
-const AUTH_CALLBACK_HTML: &str = r#"<!doctype html>
+const AUTH_CALLBACK_HTML: &str = r##"<!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><title>Lừa Chill — Đăng nhập thành công</title>
 <style>body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#0A3323;color:#F7F4D5;font-family:"Segoe UI",system-ui,sans-serif;text-align:center}
 .box{background:#F7F4D5;color:#0A3323;border:3px solid #0A3323;border-radius:20px;padding:26px 30px;max-width:420px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
@@ -42,9 +42,9 @@ h2{margin:0 0 8px}p{margin:0;color:#105666;font-weight:600}</style></head>
       document.getElementById('d').textContent = 'Hãy mở ứng dụng Lừa Chill trên PC và thử đăng nhập lại.';
     });
 })();
-</script></body></html>"#;
+</script></body></html>"##;
 
-const LOCK_OVERLAY_HTML: &str = r#"<!doctype html>
+const LOCK_OVERLAY_HTML: &str = r##"<!doctype html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
@@ -105,7 +105,7 @@ const LOCK_OVERLAY_HTML: &str = r#"<!doctype html>
   })();
   </script>
 </body>
-</html>"#;
+</html>"##;
 
 /// If another Lừa Chill Rust instance is already listening on `127.0.0.1:45821`,
 /// asks it to focus its main window and returns `true`.

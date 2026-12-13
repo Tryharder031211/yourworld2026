@@ -383,7 +383,7 @@ fn show_lock_overlay(app: &AppHandle, decision: BlockDecision) {
         let state = app.state::<AppState>();
         if let Ok(mut guard) = state.current_lock.lock() {
             *guard = Some(decision.clone());
-        }
+        };
     }
 
     if let Some(win) = app.get_webview_window("lock-overlay") {
@@ -414,7 +414,7 @@ fn dismiss_lock_overlay(app: &AppHandle) {
         let state = app.state::<AppState>();
         if let Ok(mut guard) = state.current_lock.lock() {
             *guard = None;
-        }
+        };
     }
     if let Some(win) = app.get_webview_window("lock-overlay") {
         let _ = win.destroy();
@@ -478,7 +478,7 @@ async fn lc_set_policy(
         let _ = app;
         if let Ok(mut mon) = state.monitor.lock() {
             mon.set_policy(policy);
-        }
+        };
     }
 
     Ok(())
