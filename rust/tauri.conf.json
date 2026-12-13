@@ -1,0 +1,45 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Lua Chill",
+  "version": "2.3.0",
+  "identifier": "com.luachill.rust",
+  "build": {
+    "frontendDist": "./www"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "www": "www"
+    },
+    "shortDescription": "Cozy digital wellbeing & anti-FOMO life-sim (UN SDG 3)",
+    "longDescription": "Lừa Chill built in native Rust (Tauri v2): real foreground screen-time tracking, 3 exclusive lock modes, 8h bedtime lock overlay, smart reminders, system tray, and 20 languages.",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    },
+    "linux": {
+      "deb": {
+        "depends": ["libwebkit2gtk-4.1-0", "libgtk-3-0", "xdotool", "wmctrl"]
+      }
+    }
+  }
+}

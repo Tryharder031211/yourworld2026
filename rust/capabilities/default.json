@@ -1,0 +1,15 @@
+{
+  "$schema": "https://schema.tauri.app/config/2/capability",
+  "identifier": "default",
+  "description": "Default capability for Lừa Chill main and lock-overlay windows on local Rust server.",
+  "windows": ["main", "lock-overlay"],
+  "remote": {
+    "urls": ["http://127.0.0.1:45821/*"]
+  },
+  "permissions": [
+    "core:default",
+    "core:event:default",
+    "core:window:default",
+    "notification:default"
+  ]
+}
