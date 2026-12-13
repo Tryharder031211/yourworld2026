@@ -1,0 +1,104 @@
+name: Build Rust Desktop App (Windows, macOS, Linux)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            artifact: lua-chill-rust-windows
+          - platform: macos-latest
+            artifact: lua-chill-rust-macos
+          - platform: ubuntu-22.04
+            artifact: lua-chill-rust-linux
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './rust -> target'
+
+      - name: Set up Node.js 20 (for Tauri v2 CLI bundler)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Linux Tauri v2 dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            libssl-dev \
+            patchelf \
+            xdg-utils
+
+      - name: Sync web assets into rust/www (Windows)
+        if: matrix.platform == 'windows-latest'
+        working-directory: rust
+        shell: pwsh
+        run: ./sync-web.ps1
+
+      - name: Sync web assets into rust/www (macOS / Linux)
+        if: matrix.platform != 'windows-latest'
+        working-directory: rust
+        run: |
+          sed -i.bak 's/\r$//' sync-web.sh && rm -f sync-web.sh.bak
+          chmod +x sync-web.sh
+          ./sync-web.sh
+
+      - name: Run Rust unit tests
+        working-directory: rust
+        run: cargo test --verbose
+
+      - name: Build native Rust bundle (Tauri v2)
+        working-directory: rust
+        env:
+          NO_STRIP: true
+          APPIMAGE_EXTRACT_AND_RUN: 1
+        run: npx --yes @tauri-apps/cli@2 build
+
+      - name: Upload Windows Rust installers
+        if: matrix.platform == 'windows-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            rust/target/release/bundle/nsis/*.exe
+            rust/target/release/bundle/msi/*.msi
+            rust/target/release/lua-chill-rust.exe
+
+      - name: Upload macOS Rust installer
+        if: matrix.platform == 'macos-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            rust/target/release/bundle/dmg/*.dmg
+            rust/target/release/bundle/macos/*.app
+
+      - name: Upload Linux Rust installers
+        if: matrix.platform == 'ubuntu-22.04'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            rust/target/release/bundle/appimage/*.AppImage
+            rust/target/release/bundle/deb/*.deb
