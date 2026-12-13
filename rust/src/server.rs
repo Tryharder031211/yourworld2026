@@ -20,6 +20,7 @@ const MAX_BODY_BYTES: usize = 65_536;
 pub struct ServerCallbacks {
     pub on_auth: Box<dyn Fn(String) + Send + Sync>,
     pub on_focus: Box<dyn Fn() + Send + Sync>,
+    pub get_asset: Box<dyn Fn(&str) -> Option<(Vec<u8>, String)> + Send + Sync>,
 }
 
 const AUTH_CALLBACK_HTML: &str = r##"<!doctype html>
@@ -175,6 +176,16 @@ fn hex_val(b: u8) -> Option<u8> {
     }
 }
 
+pub fn sanitize_asset_rel_path(url_path: &str) -> Option<String> {
+    let decoded = percent_decode(url_path);
+    let rel = decoded.trim_start_matches('/');
+    let rel = if rel.is_empty() { "index.html" } else { rel };
+    if rel.contains('\\') || rel.split('/').any(|seg| seg == "..") {
+        return None;
+    }
+    Some(rel.to_string())
+}
+
 pub fn resolve_safe_path(root_canon: &Path, url_path: &str) -> Option<PathBuf> {
     let decoded = percent_decode(url_path);
     let rel = decoded.trim_start_matches('/');
@@ -188,9 +199,9 @@ pub fn resolve_safe_path(root_canon: &Path, url_path: &str) -> Option<PathBuf> {
     }
 }
 
-pub fn start(www_root: PathBuf, callbacks: ServerCallbacks) -> std::io::Result<()> {
+pub fn start(www_root: Option<PathBuf>, callbacks: ServerCallbacks) -> std::io::Result<()> {
     let listener = TcpListener::bind(("127.0.0.1", PORT))?;
-    let root_canon = Arc::new(fs::canonicalize(&www_root).unwrap_or(www_root));
+    let root_canon = Arc::new(www_root.map(|r| fs::canonicalize(&r).unwrap_or(r)));
     let cb = Arc::new(callbacks);
 
     thread::spawn(move || {
@@ -199,7 +210,7 @@ pub fn start(www_root: PathBuf, callbacks: ServerCallbacks) -> std::io::Result<(
             let root = Arc::clone(&root_canon);
             let cb = Arc::clone(&cb);
             thread::spawn(move || {
-                handle_connection(stream, &root, &cb);
+                handle_connection(stream, root.as_ref().map(|p| p.as_path()), &cb);
             });
         }
     });
@@ -226,7 +237,7 @@ fn write_response(
     let _ = stream.flush();
 }
 
-fn handle_connection(mut stream: TcpStream, root_canon: &Path, cb: &ServerCallbacks) {
+fn handle_connection(mut stream: TcpStream, root_canon: Option<&Path>, cb: &ServerCallbacks) {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
 
@@ -322,12 +333,34 @@ fn handle_connection(mut stream: TcpStream, root_canon: &Path, cb: &ServerCallba
         return;
     }
 
-    if let Some(full_path) = resolve_safe_path(root_canon, url_path) {
-        if let Ok(bytes) = fs::read(&full_path) {
+    if let Some(root) = root_canon {
+        if let Some(full_path) = resolve_safe_path(root, url_path) {
+            if let Ok(bytes) = fs::read(&full_path) {
+                write_response(
+                    &mut stream,
+                    "200 OK",
+                    mime_for_path(&full_path),
+                    "Cache-Control: no-cache\r\n",
+                    &bytes,
+                );
+                return;
+            }
+        }
+    }
+
+    if let Some(rel) = sanitize_asset_rel_path(url_path) {
+        if let Some((bytes, fallback_mime)) = (cb.get_asset)(&rel) {
+            let guessed = mime_for_path(Path::new(&rel));
+            let content_type = if guessed != "application/octet-stream" || fallback_mime.is_empty()
+            {
+                guessed
+            } else {
+                fallback_mime.as_str()
+            };
             write_response(
                 &mut stream,
                 "200 OK",
-                mime_for_path(&full_path),
+                content_type,
                 "Cache-Control: no-cache\r\n",
                 &bytes,
             );
@@ -375,5 +408,17 @@ mod tests {
         assert!(resolve_safe_path(&root_canon, "/../../etc/passwd").is_none());
 
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn sanitizes_embedded_asset_paths() {
+        assert_eq!(sanitize_asset_rel_path("/"), Some("index.html".to_string()));
+        assert_eq!(
+            sanitize_asset_rel_path("/module-suc-khoe/health.html"),
+            Some("module-suc-khoe/health.html".to_string())
+        );
+        assert_eq!(sanitize_asset_rel_path("/../secret"), None);
+        assert_eq!(sanitize_asset_rel_path("/%2e%2e/secret"), None);
+        assert_eq!(sanitize_asset_rel_path("/a\\b"), None);
     }
 }

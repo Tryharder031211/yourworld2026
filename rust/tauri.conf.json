@@ -23,9 +23,6 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "resources": {
-      "www": "www"
-    },
     "shortDescription": "Cozy digital wellbeing & anti-FOMO life-sim (UN SDG 3)",
     "longDescription": "Lừa Chill built in native Rust (Tauri v2): Windows, macOS, Linux, Android, and iOS support with 20 languages, real desktop app blocking, 8h bedtime lock, and smart reminders.",
     "windows": {

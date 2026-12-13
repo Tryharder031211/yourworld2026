@@ -259,26 +259,24 @@ fn build_mobile_init_script() -> String {
 }
 
 #[cfg(desktop)]
-fn resolve_www_root(app: &AppHandle) -> PathBuf {
+fn resolve_www_root(app: &AppHandle) -> Option<PathBuf> {
     if let Ok(res_dir) = app.path().resource_dir() {
         let bundled = res_dir.join("www");
         if bundled.join("core").is_dir() && bundled.join("index.html").is_file() {
-            return bundled;
+            return Some(bundled);
         }
     }
-    let manifest_parent = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .map(PathBuf::from);
-    if let Some(parent) = manifest_parent {
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    if let Some(parent) = manifest_dir.parent() {
         if parent.join("core").is_dir() && parent.join("index.html").is_file() {
-            return parent;
+            return Some(parent.to_path_buf());
         }
     }
-    let local_www = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("www");
-    if local_www.is_dir() {
-        return local_www;
+    let local_www = manifest_dir.join("www");
+    if local_www.join("core").is_dir() && local_www.join("index.html").is_file() {
+        return Some(local_www);
     }
-    std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+    None
 }
 
 #[cfg(desktop)]
@@ -731,6 +729,7 @@ pub fn run() {
                 let www_root = resolve_www_root(&handle);
                 let auth_handle = handle.clone();
                 let focus_handle = handle.clone();
+                let asset_handle = handle.clone();
                 server::start(
                     www_root,
                     ServerCallbacks {
@@ -746,6 +745,10 @@ pub fn run() {
                         }),
                         on_focus: Box::new(move || {
                             create_or_show_main_window(&focus_handle, None);
+                        }),
+                        get_asset: Box::new(move |rel_path| {
+                            let asset = asset_handle.asset_resolver().get(rel_path.to_string())?;
+                            Some((asset.bytes, asset.mime_type))
                         }),
                     },
                 )
