@@ -7,7 +7,7 @@ on:
 
 jobs:
   build-rust-android:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     env:
       NDK_VERSION: "29.0.13846066"
       CARGO_INCREMENTAL: 0
@@ -46,7 +46,7 @@ jobs:
       - name: Set up Android SDK & NDK
         uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-37 ndk;${{ env.NDK_VERSION }}"
+          packages: "platform-tools build-tools;37.0.0 platforms;android-37.0 ndk;${{ env.NDK_VERSION }}"
 
       - name: Export NDK_HOME
         run: |
